@@ -1,0 +1,9 @@
+time,service,metric,value
+2026-12-18T03:00:00Z,clickstream_etl,events_per_hour,410
+2026-12-18T15:00:00Z,clickstream_etl,events_per_hour,3050
+2026-12-19T03:00:00Z,clickstream_etl,events_per_hour,435
+2026-12-19T15:00:00Z,clickstream_etl,events_per_hour,2980
+2026-12-20T03:00:00Z,clickstream_etl,events_per_hour,395
+2026-12-21T03:00:00Z,clickstream_etl,events_per_hour,440
+2026-12-22T03:00:00Z,clickstream_etl,events_per_hour,415
+2026-12-23T03:00:00Z,clickstream_etl,events_per_hour,420
