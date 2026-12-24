@@ -1,0 +1,8 @@
+{
+  "time": "2026-12-23T03:00:00Z",
+  "service": "clickstream_etl",
+  "metric": "events_per_hour",
+  "value": 420,
+  "baseline": 3000,
+  "message": "events_per_hour below static baseline 3000"
+}
