@@ -24,14 +24,17 @@
 
 ## Calls & Tokens (Per Run)
 
-Call and token records for each run are in `docs/sample_traces/<case>/trace.json`.
+From the runs on 2026-12-24. Full records are in `docs/sample_traces/<case>/trace.json`.
 
 | Case | LLM Calls | Prompt Tokens | Completion Tokens | Total Tokens |
 | --- | --- | --- | --- | --- |
-| `case_01` | see trace | see trace | see trace | see trace |
-| `case_02` | see trace | see trace | see trace | see trace |
-| `case_03` (false alarm) | `0` | `0` | `0` | `0` |
-| `case_04` | see trace | see trace | see trace | see trace |
+| `case_01` | 4 | 4,026 | 1,732 | 5,758 |
+| `case_02` | 4 | 3,726 | 1,738 | 5,464 |
+| `case_03` (false alarm) | 0 | 0 | 0 | 0 |
+| `case_04` | 2 | 1,663 | 937 | 2,600 |
+| **Total** | **10** | **9,415** | **4,407** | **13,822** |
+
+LLM Calls counts every attempt. Half of them (5) were `gemini-3.8-flash` calls that failed with `ServerError` and used 0 tokens. The other 5 succeeded on the backup, `openai/gpt-oss-120b`, so all model output in these runs came from it.
 
 ## Tool Calls & External Services
 

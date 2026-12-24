@@ -49,7 +49,7 @@ Configured models: `gemini-3.8-flash` (Gemini API) and `openai/gpt-oss-120b` (Gr
 | case_03 | clickstream_etl | False alarm | none | none | n/a |
 | case_04 | inventory_report | Inconclusive | high | data_pipeline | low |
 
-Per-run model calls and token counts are recorded in `docs/sample_traces/<case>/trace.json`. These are single runs on simulated data and do not establish general diagnostic accuracy.
+In these runs the `gemini-3.8-flash` calls failed with `ServerError`, and every successful response came from `openai/gpt-oss-120b`. Per-run model calls and token counts are recorded in `docs/sample_traces/<case>/trace.json`. These are single runs on simulated data and do not establish general diagnostic accuracy.
 
 ## 8. Testing
 
