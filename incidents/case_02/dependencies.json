@@ -1,0 +1,6 @@
+{
+  "partner_api_gateway": [],
+  "crm_sync": ["partner_api_gateway"],
+  "analytics_rollup": ["crm_sync"],
+  "billing_export": []
+}
