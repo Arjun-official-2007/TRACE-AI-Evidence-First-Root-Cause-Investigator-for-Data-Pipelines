@@ -1,0 +1,14 @@
+[
+  {
+    "time": "2026-12-23T06:00:00Z",
+    "service": "auth_proxy",
+    "type": "config_update",
+    "description": "Updated TLS cipher list on internal proxy"
+  },
+  {
+    "time": "2026-12-23T08:50:00Z",
+    "service": "orders_ingest",
+    "type": "schema_migration",
+    "description": "Deployed schema v42 renaming column user_id to customer_id in raw_orders"
+  }
+]
