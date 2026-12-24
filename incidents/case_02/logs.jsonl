@@ -1,0 +1,7 @@
+{"time": "2026-12-23T14:15:00Z", "service": "partner_api_gateway", "level": "INFO", "message": "Normal traffic at 125 req/min"}
+{"time": "2026-12-23T14:18:00Z", "service": "billing_export", "level": "INFO", "message": "Completed hourly invoice snapshot"}
+{"time": "2026-12-23T14:20:00Z", "service": "partner_api_gateway", "level": "WARN", "message": "Request rate spiked to 960 req/min after concurrency config change"}
+{"time": "2026-12-23T14:22:10Z", "service": "partner_api_gateway", "level": "ERROR", "message": "Partner API returned HTTP 429 Too Many Requests (Retry-After: 300s)"}
+{"time": "2026-12-23T14:25:00Z", "service": "crm_sync", "level": "ERROR", "message": "Upstream partner_api_gateway failed with HTTP 429; aborting remaining pages"}
+{"time": "2026-12-23T14:28:00Z", "service": "crm_sync", "level": "WARN", "message": "Partial batch committed: only 180 rows ingested"}
+{"time": "2026-12-23T14:29:30Z", "service": "analytics_rollup", "level": "WARN", "message": "Input crm_sync has fewer rows than expected (180)"}
