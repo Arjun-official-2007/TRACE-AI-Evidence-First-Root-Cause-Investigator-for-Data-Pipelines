@@ -1,0 +1,154 @@
+"""Command-line entrypoint for TRACE AI."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional, Sequence
+
+from trace_ai.config import Settings, load_settings
+from trace_ai.detect import (
+    build_detection_evidence,
+    detect,
+    history_for_same_time,
+    load_signal,
+)
+from trace_ai.investigate import collect_evidence, investigate
+from trace_ai.llm import LLM, LLMUnavailable
+from trace_ai.report import build_timeline, write_json, write_markdown, write_trace
+from trace_ai.schemas import Diagnosis, Result
+from trace_ai.tools import EvidenceStore, downstream_of
+from trace_ai.verify import verify
+
+
+def run_investigation(
+    incident_dir: str | Path,
+    out_dir: str | Path,
+    settings: Optional[Settings] = None,
+    llm: Optional[LLM] = None,
+) -> Result:
+    """Run the full read-only TRACE AI pipeline for one incident folder."""
+    cfg = settings or load_settings()
+    client = llm or LLM(cfg)
+    folder = Path(incident_dir)
+    out = Path(out_dir)
+
+    trace_steps: list[dict[str, Any]] = []
+
+    signal = load_signal(folder)
+    history = history_for_same_time(folder, signal)
+    downstream = downstream_of(folder, signal.service)
+    detection = detect(signal, history, len(downstream), cfg)
+
+    trace_steps.append(
+        {
+            "type": "detection",
+            "time": datetime.now(timezone.utc).isoformat(),
+            "is_incident": detection.is_incident,
+            "severity": detection.severity,
+            "deviation_percent": detection.deviation_percent,
+            "reason": detection.reason,
+        }
+    )
+
+    if not detection.is_incident:
+        result = Result(
+            signal=signal,
+            detection=detection,
+            diagnosis=None,
+            evidence=[],
+            timeline=[],
+            usage=client.usage_summary(),
+        )
+        write_json(result, out)
+        write_markdown(result, out, downstream_impact=downstream)
+        write_trace(trace_steps, result.usage, out)
+        return result
+
+    store = EvidenceStore()
+    det_evidence = store.add(
+        build_detection_evidence(signal, detection, history, cfg)
+    )
+    trace_steps.append(
+        {
+            "type": "detection_evidence",
+            "time": datetime.now(timezone.utc).isoformat(),
+            "source": "signal.json + detection",
+            "returned_ids": [ev.id for ev in det_evidence],
+        }
+    )
+    collect_evidence(
+        folder,
+        signal,
+        store,
+        max_log_lines=cfg.max_log_lines,
+        trace_steps=trace_steps,
+    )
+
+    try:
+        raw_diag = investigate(
+            folder, signal, store, client, cfg, trace_steps=trace_steps
+        )
+        final_diag = verify(
+            raw_diag, signal, store, client, trace_steps=trace_steps
+        )
+    except LLMUnavailable as exc:
+        final_diag = Diagnosis(
+            status="inconclusive",
+            domain="unknown",
+            root_cause="Investigation inconclusive because LLM providers were unavailable.",
+            causal_chain=[],
+            hypotheses=[],
+            missing_evidence=[f"LLMUnavailable: {exc}"],
+            confidence="low",
+            confidence_reason="LLM unavailable during investigation.",
+        )
+        trace_steps.append(
+            {
+                "type": "llm_unavailable",
+                "time": datetime.now(timezone.utc).isoformat(),
+                "error": str(exc),
+            }
+        )
+
+    evidence = store.all()
+    timeline = build_timeline(evidence)
+    result = Result(
+        signal=signal,
+        detection=detection,
+        diagnosis=final_diag,
+        evidence=evidence,
+        timeline=timeline,
+        usage=client.usage_summary(),
+    )
+
+    write_json(result, out)
+    write_markdown(result, out, downstream_impact=downstream)
+    write_trace(trace_steps, result.usage, out)
+    return result
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="trace-ai",
+        description="TRACE AI: Evidence-First Root Cause Investigator for Data Pipelines",
+    )
+    parser.add_argument("incident_dir", help="Path to incident folder")
+    parser.add_argument("--out", default="outputs", help="Output directory for reports")
+    args = parser.parse_args(argv)
+
+    result = run_investigation(args.incident_dir, args.out)
+    status = result.diagnosis.status if result.diagnosis else "false_alarm"
+    domain = result.diagnosis.domain if result.diagnosis else "none"
+    confidence = result.diagnosis.confidence if result.diagnosis else "n/a"
+    print(
+        f"TRACE AI complete | service={result.signal.service} | "
+        f"status={status} | severity={result.detection.severity} | "
+        f"domain={domain} | confidence={confidence} | out={args.out}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
