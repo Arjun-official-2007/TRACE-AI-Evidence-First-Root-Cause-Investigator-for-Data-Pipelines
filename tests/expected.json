@@ -1,0 +1,26 @@
+{
+  "case_01": {
+    "is_incident": true,
+    "severity": "critical",
+    "status": "diagnosed",
+    "domain": "schema_contract",
+    "expected_upstream": ["orders_ingest"],
+    "root_cause_keywords": ["user_id", "customer_id", "renamed"]
+  },
+  "case_02": {
+    "is_incident": true,
+    "severity": "high",
+    "status": "diagnosed",
+    "domain": "api_dependency",
+    "expected_upstream": ["partner_api_gateway"],
+    "root_cause_keywords": ["429", "rate", "spike"]
+  },
+  "case_03": {
+    "is_incident": false,
+    "severity": "none",
+    "status": "false_alarm",
+    "domain": "none",
+    "expected_upstream": ["event_collector"],
+    "root_cause_keywords": []
+  }
+}
