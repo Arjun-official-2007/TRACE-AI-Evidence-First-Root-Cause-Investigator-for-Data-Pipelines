@@ -1,0 +1,62 @@
+# TRACE AI: Design Document
+
+## 1. Problem
+
+Data pipeline alerts often fire on downstream symptoms (for example, `0 rows written`) while the root cause sits earlier in an upstream service: a schema rename, an API rate limit or a config change. Static thresholds also raise false alarms during normal off-peak hours. TRACE AI separates deterministic triage from AI reasoning, and checks the AI's claims against cited evidence.
+
+## 2. Scope
+
+TRACE AI is a read-only command-line agent. It reads a local incident snapshot (`signal.json`, `logs.jsonl`, `metrics.csv`, `changes.json`, `dependencies.json`) and writes `report.json`, `report.md` and `trace.json`. It does not connect to production systems or apply fixes. All bundled incidents, credentials and dependency graphs are simulated.
+
+## 3. Architecture
+
+1. **Detect and set severity (Python).** False alarms stop here with no LLM calls.
+2. **Collect evidence (Python).** Logs, metrics, changes and upstream services.
+3. **Mask secrets and PII (Python).**
+4. **Investigate (LLM).** At least two hypotheses and a causal chain, with up to two extra rounds if more evidence is needed.
+5. **Verify.** Python checks evidence IDs and time order; the LLM checks that claims are supported.
+6. **Report.** JSON, Markdown and a masked reasoning trace.
+
+## 4. Key design decisions
+
+| Decision | Reason |
+|---|---|
+| Triage in code, not in the model | Repeatable, and false alarms cost no tokens |
+| Evidence IDs on claims | A reader can check each claim against telemetry |
+| Competing hypotheses | Alternative causes are tested and can be rejected |
+| Failed verification gives `inconclusive`, `low` confidence | Unsupported answers are not presented as findings |
+| Caps: 3 investigation rounds, 8 LLM calls | Controls latency and cost |
+
+## 5. Detection
+
+Values are compared with earlier days at the same hour when at least `MIN_HISTORY_POINTS` (default 3) samples exist. Otherwise `BASELINE_DEVIATION_THRESHOLD` applies. A `MIN_RELATIVE_CHANGE` floor (default 10%, a judgement call) stops small jitter on stable metrics from counting.
+
+## 6. Safety
+
+- Only `read_logs`, `read_metrics` and `read_changes` are allowlisted. The agent has no shell or write tools.
+- `safe_path()` rejects absolute paths and `..` escapes.
+- `mask()` redacts keys, tokens, passwords, connection strings, emails and phone numbers before prompts, reports or traces are created.
+- Telemetry is placed in an `UNTRUSTED DATA` block. Disallowed tool requests are rejected and logged.
+
+## 7. Models and observed results
+
+Configured models: `gemini-3.8-flash` (Gemini API) and `openai/gpt-oss-120b` (Groq).
+
+| Case | Service | Result | Severity | Domain | Confidence |
+|---|---|---|---|---|---|
+| case_01 | orders_transform | Diagnosed | critical | data_pipeline | high |
+| case_02 | crm_sync | Diagnosed | high | data_pipeline | high |
+| case_03 | clickstream_etl | False alarm | none | none | n/a |
+| case_04 | inventory_report | Inconclusive | high | data_pipeline | low |
+
+Per-run model calls and token counts are recorded in `docs/sample_traces/<case>/trace.json`. These are single runs on simulated data and do not establish general diagnostic accuracy.
+
+## 8. Testing
+
+The offline suite (`python -m pytest -v`) uses a fake LLM and makes no external calls. It tests program behavior, not diagnosis quality. Real-model results are compared with `tests/expected.json`.
+
+## 9. Limitations and future work
+
+- Works on static snapshots, not live connectors.
+- Same-time detection depends on having enough history.
+- Future work: live read-only connectors, a larger evaluation set and repeated runs to measure consistency.

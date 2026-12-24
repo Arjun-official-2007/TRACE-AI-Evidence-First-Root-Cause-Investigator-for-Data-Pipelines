@@ -1,0 +1,172 @@
+{
+  "steps": [
+    {
+      "type": "detection",
+      "time": "2026-12-24T16:08:20.637996+00:00",
+      "is_incident": true,
+      "severity": "critical",
+      "deviation_percent": -100.0,
+      "reason": "Anomaly detected vs same-time history: value=0.0, mean=12027.50, z=84.27, deviation=-100.0%, downstream_count=2."
+    },
+    {
+      "type": "detection_evidence",
+      "time": "2026-12-24T16:08:20.637996+00:00",
+      "source": "signal.json + detection",
+      "returned_ids": [
+        "E-001"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:08:20.641006+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "orders_transform",
+          "orders_ingest"
+        ],
+        "end_time": "2026-12-23T09:15:00+00:00"
+      },
+      "returned_ids": [
+        "E-002",
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-006",
+        "E-007",
+        "E-008",
+        "E-009"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:08:20.642006+00:00",
+      "tool": "read_metrics",
+      "args": {
+        "services": [
+          "orders_transform",
+          "orders_ingest"
+        ],
+        "end_time": "2026-12-23T09:15:00+00:00"
+      },
+      "returned_ids": [
+        "E-010",
+        "E-011",
+        "E-012",
+        "E-013",
+        "E-014",
+        "E-015"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:08:20.643006+00:00",
+      "tool": "read_changes",
+      "args": {
+        "services": [
+          "orders_transform",
+          "orders_ingest"
+        ],
+        "end_time": "2026-12-23T09:15:00+00:00"
+      },
+      "returned_ids": [
+        "E-016"
+      ]
+    },
+    {
+      "type": "llm_investigate",
+      "round": 1,
+      "time": "2026-12-24T16:08:30.091578+00:00",
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "tokens": 3875,
+      "hypotheses": [
+        {
+          "statement": "The schema migration v42 that renamed user_id to customer_id caused orders_transform to fail because it still expects user_id.",
+          "status": "supported",
+          "supporting_ids": [
+            "E-016",
+            "E-003",
+            "E-008",
+            "E-009",
+            "E-001"
+          ],
+          "contradicting_ids": []
+        },
+        {
+          "statement": "The alert is a false positive caused by a metrics collection error reporting zero rows processed.",
+          "status": "rejected",
+          "supporting_ids": [
+            "E-015"
+          ],
+          "contradicting_ids": [
+            "E-008",
+            "E-009",
+            "E-001"
+          ]
+        }
+      ],
+      "need_more": null
+    },
+    {
+      "type": "llm_verify",
+      "time": "2026-12-24T16:08:50.737382+00:00",
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "tokens": 1883,
+      "supported": true,
+      "unsupported_claims": [],
+      "contradictions": [],
+      "reason": "All claims are directly backed by the cited evidence and no contradictions are present."
+    }
+  ],
+  "usage": {
+    "total_calls": 4,
+    "max_calls": 8,
+    "prompt_tokens": 4026,
+    "completion_tokens": 1732,
+    "total_tokens": 5758,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-24T16:08:27.593147+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-24T16:08:30.091578+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 2611,
+        "completion_tokens": 1264,
+        "total_tokens": 3875,
+        "status": "ok"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-24T16:08:49.612219+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-24T16:08:50.737382+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1415,
+        "completion_tokens": 468,
+        "total_tokens": 1883,
+        "status": "ok"
+      }
+    ]
+  }
+}

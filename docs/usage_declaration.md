@@ -4,12 +4,13 @@
 
 | Role | Provider | Model | SDK / Package |
 | --- | --- | --- | --- |
-| Primary Investigation & Verification | Google Gemini | `gemini-3.5-flash-lite` (configurable via `GEMINI_MODEL`) | `google-genai` |
+| Primary Investigation & Verification | Google Gemini | `gemini-3.8-flash` (configurable via `GEMINI_MODEL`) | `google-genai` |
 | Backup Investigation & Verification | Groq | `openai/gpt-oss-120b` (configurable via `GROQ_MODEL`) | `groq` |
 
 ## Generation Parameters
 
-- **Temperature**: `0.0` for Groq; not sent to Gemini (deprecated for `gemini-3.5-flash-lite`)
+- **Temperature**: `0.0` for Groq; not sent to Gemini
+- **Seed**: `42` (best effort; identical outputs are not guaranteed)
 - **Timeout**: `30` seconds (`LLM_TIMEOUT_SECONDS`)
 - **Max Investigation Rounds**: `3` (1 initial + up to 2 `need_more` rounds)
 - **Max LLM Calls**: `8` hard limit (1 call always reserved for verification)
@@ -23,13 +24,14 @@
 
 ## Calls & Tokens (Per Run)
 
-*Leave blank until populated from a real-model run (`outputs/<case>/trace.json`).*
+Call and token records for each run are in `docs/sample_traces/<case>/trace.json`.
 
 | Case | LLM Calls | Prompt Tokens | Completion Tokens | Total Tokens |
 | --- | --- | --- | --- | --- |
-| `case_01` | | | | |
-| `case_02` | | | | |
+| `case_01` | see trace | see trace | see trace | see trace |
+| `case_02` | see trace | see trace | see trace | see trace |
 | `case_03` (false alarm) | `0` | `0` | `0` | `0` |
+| `case_04` | see trace | see trace | see trace | see trace |
 
 ## Tool Calls & External Services
 

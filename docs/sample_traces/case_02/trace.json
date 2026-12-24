@@ -1,0 +1,175 @@
+{
+  "steps": [
+    {
+      "type": "detection",
+      "time": "2026-12-24T16:08:51.395792+00:00",
+      "is_incident": true,
+      "severity": "high",
+      "deviation_percent": -96.42,
+      "reason": "Anomaly detected vs same-time history: value=180.0, mean=5025.00, z=64.60, deviation=-96.4%, downstream_count=1."
+    },
+    {
+      "type": "detection_evidence",
+      "time": "2026-12-24T16:08:51.396804+00:00",
+      "source": "signal.json + detection",
+      "returned_ids": [
+        "E-001"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:08:51.400174+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "crm_sync",
+          "partner_api_gateway"
+        ],
+        "end_time": "2026-12-23T14:30:00+00:00"
+      },
+      "returned_ids": [
+        "E-002",
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-006"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:08:51.402172+00:00",
+      "tool": "read_metrics",
+      "args": {
+        "services": [
+          "crm_sync",
+          "partner_api_gateway"
+        ],
+        "end_time": "2026-12-23T14:30:00+00:00"
+      },
+      "returned_ids": [
+        "E-007",
+        "E-008",
+        "E-009",
+        "E-010",
+        "E-011",
+        "E-012",
+        "E-013"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:08:51.403171+00:00",
+      "tool": "read_changes",
+      "args": {
+        "services": [
+          "crm_sync",
+          "partner_api_gateway"
+        ],
+        "end_time": "2026-12-23T14:30:00+00:00"
+      },
+      "returned_ids": [
+        "E-014"
+      ]
+    },
+    {
+      "type": "llm_investigate",
+      "round": 1,
+      "time": "2026-12-24T16:08:58.908494+00:00",
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "tokens": 3645,
+      "hypotheses": [
+        {
+          "statement": "The concurrency config change caused the request surge, which led to rate limiting and the low row count.",
+          "status": "supported",
+          "supporting_ids": [
+            "E-014",
+            "E-003",
+            "E-012",
+            "E-004",
+            "E-005",
+            "E-006",
+            "E-013",
+            "E-001"
+          ],
+          "contradicting_ids": []
+        },
+        {
+          "statement": "The partner API was already throttling independently of the config change, causing the 429 errors and low row count.",
+          "status": "unknown",
+          "supporting_ids": [
+            "E-004",
+            "E-005",
+            "E-006",
+            "E-013"
+          ],
+          "contradicting_ids": [
+            "E-003",
+            "E-014"
+          ]
+        }
+      ],
+      "need_more": null
+    },
+    {
+      "type": "llm_verify",
+      "time": "2026-12-24T16:09:30.144623+00:00",
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "tokens": 1819,
+      "supported": true,
+      "unsupported_claims": [],
+      "contradictions": [],
+      "reason": "All claims in the causal chain are directly supported by the cited evidence records, and no evidence contradicts the stated root cause."
+    }
+  ],
+  "usage": {
+    "total_calls": 4,
+    "max_calls": 8,
+    "prompt_tokens": 3726,
+    "completion_tokens": 1738,
+    "total_tokens": 5464,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-24T16:08:55.761861+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-24T16:08:58.908494+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 2403,
+        "completion_tokens": 1242,
+        "total_tokens": 3645,
+        "status": "ok"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-24T16:09:28.073743+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-24T16:09:30.144623+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1323,
+        "completion_tokens": 496,
+        "total_tokens": 1819,
+        "status": "ok"
+      }
+    ]
+  }
+}

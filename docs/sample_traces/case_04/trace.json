@@ -1,0 +1,135 @@
+{
+  "steps": [
+    {
+      "type": "detection",
+      "time": "2026-12-24T16:09:31.268209+00:00",
+      "is_incident": true,
+      "severity": "high",
+      "deviation_percent": -100.0,
+      "reason": "Baseline deviation detected (insufficient history): value=0.0, baseline=800.0, deviation=-100.0%, downstream_count=0."
+    },
+    {
+      "type": "detection_evidence",
+      "time": "2026-12-24T16:09:31.269210+00:00",
+      "source": "signal.json + detection",
+      "returned_ids": [
+        "E-001"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:09:31.271208+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "inventory_report",
+          "inventory_sync"
+        ],
+        "end_time": "2026-12-23T11:00:00+00:00"
+      },
+      "returned_ids": []
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:09:31.272211+00:00",
+      "tool": "read_metrics",
+      "args": {
+        "services": [
+          "inventory_report",
+          "inventory_sync"
+        ],
+        "end_time": "2026-12-23T11:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-002",
+        "E-003"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:09:31.274208+00:00",
+      "tool": "read_changes",
+      "args": {
+        "services": [
+          "inventory_report",
+          "inventory_sync"
+        ],
+        "end_time": "2026-12-23T11:00:00+00:00"
+      },
+      "returned_ids": []
+    },
+    {
+      "type": "llm_investigate",
+      "round": 1,
+      "time": "2026-12-24T16:09:37.044566+00:00",
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "tokens": 2600,
+      "hypotheses": [
+        {
+          "statement": "Upstream data source provided no records, leading to zero rows written.",
+          "status": "unknown",
+          "supporting_ids": [],
+          "contradicting_ids": []
+        },
+        {
+          "statement": "The inventory_report job failed to execute, resulting in zero rows written.",
+          "status": "unknown",
+          "supporting_ids": [],
+          "contradicting_ids": []
+        }
+      ],
+      "need_more": {
+        "tool": "read_logs",
+        "services": [
+          "inventory_report",
+          "inventory_sync"
+        ],
+        "keyword": "rows_written"
+      }
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-24T16:09:37.047563+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "inventory_report",
+          "inventory_sync"
+        ],
+        "end_time": "2026-12-23T11:00:00+00:00",
+        "keyword": "rows_written"
+      },
+      "returned_ids": []
+    }
+  ],
+  "usage": {
+    "total_calls": 2,
+    "max_calls": 8,
+    "prompt_tokens": 1663,
+    "completion_tokens": 937,
+    "total_tokens": 2600,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-24T16:09:35.039261+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-24T16:09:37.044566+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1663,
+        "completion_tokens": 937,
+        "total_tokens": 2600,
+        "status": "ok"
+      }
+    ]
+  }
+}
