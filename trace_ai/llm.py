@@ -58,6 +58,7 @@ class LLM:
             model=self.settings.gemini_model,
             contents=prompt,
             config=types.GenerateContentConfig(
+                seed=42,
                 response_mime_type="application/json",
                 response_schema=schema,
                 http_options=types.HttpOptions(timeout=self.settings.llm_timeout_seconds * 1000),
@@ -83,6 +84,7 @@ class LLM:
         resp = client.chat.completions.create(
             model=self.settings.groq_model,
             temperature=self.settings.temperature,
+            seed=42,
             response_format={"type": "json_object"},
             messages=[
                 {

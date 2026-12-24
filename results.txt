@@ -1,0 +1,226 @@
+===== case_01
+{
+ "detection": {
+  "is_incident": true,
+  "severity": "critical",
+  "deviation_percent": -100.0,
+  "reason": "Anomaly detected vs same-time history: value=0.0, mean=12027.50, z=84.27, deviation=-100.0%, downstream_count=2."
+ },
+ "diagnosis": {
+  "status": "diagnosed",
+  "domain": "data_pipeline",
+  "root_cause": "Schema migration v42 renamed column user_id to customer_id, causing downstream transform to fail due to missing column.",
+  "causal_chain": [
+   {
+    "text": "Schema migration v42 renamed column user_id to customer_id in raw_orders.",
+    "evidence_ids": [
+     "E-016",
+     "E-003"
+    ]
+   },
+   {
+    "text": "Ingest job wrote 12150 rows to raw_orders using the new schema where column user_id is absent.",
+    "evidence_ids": [
+     "E-005",
+     "E-003"
+    ]
+   },
+   {
+    "text": "orders_transform read upstream table raw_orders.",
+    "evidence_ids": [
+     "E-006"
+    ]
+   },
+   {
+    "text": "Transform job raised KeyError: column 'user_id' not found and aborted with 0 rows written.",
+    "evidence_ids": [
+     "E-008",
+     "E-009",
+     "E-001"
+    ]
+   }
+  ],
+  "hypotheses": [
+   {
+    "statement": "The recent schema change (v42) that renamed user_id to customer_id caused the missing column error in orders_transform.",
+    "status": "supported",
+    "supporting_ids": [
+     "E-016",
+     "E-003",
+     "E-008",
+     "E-001"
+    ],
+    "contradicting_ids": []
+   },
+   {
+    "statement": "A disk\u2011full condition on worker\u20119 caused orders_transform to fail.",
+    "status": "rejected",
+    "supporting_ids": [],
+    "contradicting_ids": [
+     "E-007"
+    ]
+   }
+  ],
+  "missing_evidence": [],
+  "confidence": "high",
+  "confidence_reason": "High confidence: 7 distinct evidence records support the causal chain, 2 hypotheses evaluated, valid time order, and no contradictions."
+ }
+}
+model = openai/gpt-oss-120b
+provider = groq
+tokens = 3860
+model = openai/gpt-oss-120b
+provider = groq
+tokens = 1853
+provider = gemini
+model = gemini-3.8-flash
+prompt_tokens = 0
+completion_tokens = 0
+total_tokens = 0
+provider = groq
+model = openai/gpt-oss-120b
+prompt_tokens = 2611
+completion_tokens = 1249
+total_tokens = 3860
+provider = gemini
+model = gemini-3.8-flash
+prompt_tokens = 0
+completion_tokens = 0
+total_tokens = 0
+provider = groq
+model = openai/gpt-oss-120b
+prompt_tokens = 1305
+completion_tokens = 548
+total_tokens = 1853
+prompt_tokens = 3916
+completion_tokens = 1797
+total_tokens = 5713
+===== case_02
+{
+ "detection": {
+  "is_incident": true,
+  "severity": "high",
+  "deviation_percent": -96.42,
+  "reason": "Anomaly detected vs same-time history: value=180.0, mean=5025.00, z=64.60, deviation=-96.4%, downstream_count=1."
+ },
+ "diagnosis": {
+  "status": "diagnosed",
+  "domain": "config_change",
+  "root_cause": "Increased worker_concurrency on partner_api_gateway caused a request rate spike, triggering HTTP 429 throttling and resulting in crm_sync ingesting only 180 rows.",
+  "causal_chain": [
+   {
+    "text": "Config change increased worker_concurrency from 2 to 20 for backfill.",
+    "evidence_ids": [
+     "E-014"
+    ]
+   },
+   {
+    "text": "Request rate spiked to 960 req/min after concurrency config change.",
+    "evidence_ids": [
+     "E-003",
+     "E-012"
+    ]
+   },
+   {
+    "text": "Partner API returned HTTP 429 Too Many Requests (Retry-After: 300s).",
+    "evidence_ids": [
+     "E-004"
+    ]
+   },
+   {
+    "text": "crm_sync upstream partner_api_gateway failed with HTTP 429; aborting remaining pages.",
+    "evidence_ids": [
+     "E-005"
+    ]
+   },
+   {
+    "text": "Partial batch committed: only 180 rows ingested.",
+    "evidence_ids": [
+     "E-006"
+    ]
+   },
+   {
+    "text": "Rows ingested metric dropped to 180.",
+    "evidence_ids": [
+     "E-013"
+    ]
+   }
+  ],
+  "hypotheses": [
+   {
+    "statement": "The concurrency config change caused the request surge, leading to API throttling and the low row count.",
+    "status": "supported",
+    "supporting_ids": [
+     "E-014",
+     "E-003",
+     "E-012",
+     "E-004",
+     "E-005",
+     "E-006",
+     "E-013"
+    ],
+    "contradicting_ids": []
+   },
+   {
+    "statement": "Partner API throttling was due to an external service limitation unrelated to the config change.",
+    "status": "unknown",
+    "supporting_ids": [
+     "E-004",
+     "E-005",
+     "E-006",
+     "E-013"
+    ],
+    "contradicting_ids": [
+     "E-014",
+     "E-003",
+     "E-012"
+    ]
+   }
+  ],
+  "missing_evidence": [],
+  "confidence": "high",
+  "confidence_reason": "High confidence: 7 distinct evidence records support the causal chain, 2 hypotheses evaluated, valid time order, and no contradictions."
+ }
+}
+model = openai/gpt-oss-120b
+provider = groq
+tokens = 3711
+model = openai/gpt-oss-120b
+provider = groq
+tokens = 1605
+provider = gemini
+model = gemini-3.8-flash
+prompt_tokens = 0
+completion_tokens = 0
+total_tokens = 0
+provider = groq
+model = openai/gpt-oss-120b
+prompt_tokens = 2403
+completion_tokens = 1308
+total_tokens = 3711
+provider = gemini
+model = gemini-3.8-flash
+prompt_tokens = 0
+completion_tokens = 0
+total_tokens = 0
+provider = groq
+model = openai/gpt-oss-120b
+prompt_tokens = 1196
+completion_tokens = 409
+total_tokens = 1605
+prompt_tokens = 3599
+completion_tokens = 1717
+total_tokens = 5316
+===== case_03
+{
+ "detection": {
+  "is_incident": false,
+  "severity": "none",
+  "deviation_percent": 0.24,
+  "reason": "False alarm: value 420.0 is within normal range for this time of day (history mean=419.00, stdev=16.55, z=0.06, dev=0.2%)."
+ },
+ "diagnosis": null
+}
+prompt_tokens = 0
+completion_tokens = 0
+total_tokens = 0
