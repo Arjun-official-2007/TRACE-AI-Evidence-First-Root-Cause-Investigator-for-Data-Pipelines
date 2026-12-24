@@ -88,9 +88,12 @@ def build_prompt(signal: Signal, evidence: list[Evidence]) -> str:
         "sql_transform | cloud_service | auth_connectivity | config_change | api_dependency | "
         "data_quality | application_code | unknown.\n"
         "6. If critical evidence is missing and a read-only tool call could help, set `need_more` "
-        "to {\"tool\": \"read_logs|read_metrics|read_changes\", \"args\": {...}}. Otherwise set `need_more` to null.\n"
+        "to {\"tool\": \"read_logs|read_metrics|read_changes\", \"services\": [...], \"keyword\": \"...\"}. Otherwise set `need_more` to null.\n"
         "7. If available evidence is insufficient to establish a root cause, set `inconclusive` to true "
         "and explain what is missing in `missing_evidence`.\n"
+        "8. Each Claim must state only what its cited records explicitly say. Do not add details or "
+        "interpretations. If a detail comes from another record, cite that record too. Leave out steps "
+        "that are not needed to explain the symptom.\n"
     )
 
     payload = {
@@ -110,16 +113,16 @@ def build_prompt(signal: Signal, evidence: list[Evidence]) -> str:
 def _sanitize_tool_args(
     folder: str | Path,
     signal: Signal,
-    raw_args: dict[str, Any],
+    req_services: list[str],
+    req_keyword: Optional[str],
     tool_name: str,
     max_log_lines: int,
 ) -> dict[str, Any]:
     """Enforce safe, read-only arguments including upstream services and incident folder."""
     upstream = upstream_of(folder, signal.service)
     base_services = [signal.service] + upstream
-    requested_services = raw_args.get("services")
-    if isinstance(requested_services, list) and requested_services:
-        services = list(dict.fromkeys([str(s) for s in requested_services] + base_services))
+    if req_services:
+        services = list(dict.fromkeys([str(s) for s in req_services] + base_services))
     else:
         services = base_services
 
@@ -129,9 +132,8 @@ def _sanitize_tool_args(
         "end_time": signal.time,
     }
     if tool_name == "read_logs":
-        kw = raw_args.get("keyword")
-        if isinstance(kw, str) and kw.strip():
-            safe_args["keyword"] = kw.strip()[:80]
+        if isinstance(req_keyword, str) and req_keyword.strip():
+            safe_args["keyword"] = req_keyword.strip()[:80]
         safe_args["max_lines"] = max_log_lines
     return safe_args
 
@@ -200,7 +202,7 @@ def investigate(
                 break
 
             safe_args = _sanitize_tool_args(
-                folder, signal, req.args, req.tool, settings.max_log_lines
+                folder, signal, req.services, req.keyword, req.tool, settings.max_log_lines
             )
             records = run_tool(req.tool, safe_args)
             added = store.add(records)
@@ -222,6 +224,8 @@ def investigate(
                         "returned_ids": [ev.id for ev in added],
                     }
                 )
+            if not added:
+                break
             continue
 
         break

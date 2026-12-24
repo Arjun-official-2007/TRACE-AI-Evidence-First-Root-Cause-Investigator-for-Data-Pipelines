@@ -89,7 +89,8 @@ class ToolRequest(BaseModel):
     """Optional request from the investigator LLM for more evidence."""
 
     tool: str
-    args: dict[str, Any] = Field(default_factory=dict)
+    services: list[str] = Field(default_factory=list)
+    keyword: Optional[str] = None
 
 
 class LLMInvestigationResponse(BaseModel):

@@ -203,8 +203,12 @@ def verify(
             }
         )
 
-    if not support_resp.supported or support_resp.unsupported_claims:
-        reasons = list(support_resp.unsupported_claims)
+    if (
+        not support_resp.supported
+        or support_resp.unsupported_claims
+        or support_resp.contradictions
+    ):
+        reasons = list(support_resp.unsupported_claims) + list(support_resp.contradictions)
         if support_resp.reason:
             reasons.append(mask(support_resp.reason))
         return diagnosis.model_copy(
@@ -212,7 +216,7 @@ def verify(
                 "status": "inconclusive",
                 "confidence": "low",
                 "missing_evidence": list(diagnosis.missing_evidence) + reasons,
-                "confidence_reason": "Verification rejected support for one or more claims.",
+                "confidence_reason": "Verification rejected support due to unsupported claims or contradictions.",
             }
         )
 

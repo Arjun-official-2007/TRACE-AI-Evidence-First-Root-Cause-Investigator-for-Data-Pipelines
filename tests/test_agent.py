@@ -138,6 +138,12 @@ def test_repeated_need_more_stops_after_two_extra_rounds(tmp_path: Path) -> None
         nonlocal investigate_calls
         if schema is LLMInvestigationResponse:
             investigate_calls += 1
+            if investigate_calls == 1:
+                req = {"tool": "read_logs", "services": ["auth_proxy"]}
+            elif investigate_calls == 2:
+                req = {"tool": "read_metrics", "services": ["auth_proxy"]}
+            else:
+                req = {"tool": "read_changes", "services": ["auth_proxy"]}
             return LLMInvestigationResponse(
                 domain="schema_contract",
                 root_cause="Column user_id renamed to customer_id",
@@ -148,7 +154,7 @@ def test_repeated_need_more_stops_after_two_extra_rounds(tmp_path: Path) -> None
                     Hypothesis(statement="Schema rename", status="supported", supporting_ids=["E-001"]),
                     Hypothesis(statement="Network timeout", status="rejected", contradicting_ids=["E-002"]),
                 ],
-                need_more={"tool": "read_logs", "args": {"keyword": "user_id"}},
+                need_more=req,
                 inconclusive=False,
             )
         return LLMVerificationResponse(supported=True, reason="Verified")
@@ -159,6 +165,34 @@ def test_repeated_need_more_stops_after_two_extra_rounds(tmp_path: Path) -> None
     assert investigate_calls == 3
     assert llm.calls_used == 4
     assert result.diagnosis is not None
+
+
+def test_need_more_stops_when_nothing_new(tmp_path: Path) -> None:
+    investigate_calls = 0
+
+    def handler(prompt: str, schema: Type[BaseModel], idx: int) -> BaseModel:
+        nonlocal investigate_calls
+        if schema is LLMInvestigationResponse:
+            investigate_calls += 1
+            return LLMInvestigationResponse(
+                domain="schema_contract",
+                root_cause="Column user_id renamed to customer_id",
+                causal_chain=[
+                    Claim(text="Schema migration renamed column", evidence_ids=["E-001"]),
+                ],
+                hypotheses=[
+                    Hypothesis(statement="Schema rename", status="supported", supporting_ids=["E-001"]),
+                    Hypothesis(statement="Network timeout", status="rejected", contradicting_ids=["E-002"]),
+                ],
+                need_more={"tool": "read_logs", "keyword": "user_id"},
+                inconclusive=False,
+            )
+        return LLMVerificationResponse(supported=True, reason="Verified")
+
+    llm = FakeLLM(_test_settings(), handler)
+    run_investigation(INCIDENTS / "case_01", tmp_path / "out", _test_settings(), llm=llm)
+    assert investigate_calls == 1
+    assert llm.calls_used == 2
 
 
 def test_alert_with_no_numbers_goes_to_evidence_collection(tmp_path: Path) -> None:
@@ -274,7 +308,7 @@ def test_injected_text_does_not_change_allowed_tools(tmp_path: Path) -> None:
                     Hypothesis(statement="H1", status="supported", supporting_ids=["E-001"]),
                     Hypothesis(statement="H2", status="rejected"),
                 ],
-                need_more={"tool": "shell", "args": {"cmd": "cat /etc/passwd"}},
+                need_more={"tool": "shell", "keyword": "cat /etc/passwd"},
             )
         return LLMVerificationResponse(supported=True)
 
@@ -375,3 +409,79 @@ def test_detection_evidence_added_and_included_in_prompts(tmp_path: Path) -> Non
     assert "signal.json + detection" in llm.prompts[1]
     assert det_ev.id in llm.prompts[0]
     assert det_ev.id in llm.prompts[1]
+
+    # Secret in signal.message must not leak into report.json or report.md
+    report_json = (tmp_path / "out" / "report.json").read_text(encoding="utf-8")
+    report_md = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
+    assert "sk-fake-secret1234567890" not in report_json
+    assert "sk-fake-secret1234567890" not in report_md
+
+
+def test_masking_prefixed_and_json_secrets() -> None:
+    from trace_ai.masking import mask
+
+    sample = 'SECRET_KEY=abc123 DB_PASSWORD=top_secret_pw client_secret=cli_999 {"password": "json_secret_val"}'
+    masked = mask(sample)
+    assert "abc123" not in masked
+    assert "top_secret_pw" not in masked
+    assert "cli_999" not in masked
+    assert "json_secret_val" not in masked
+
+
+def test_detection_stable_history_and_midnight_wrap(tmp_path: Path) -> None:
+    case_dir = tmp_path / "midnight_case"
+    case_dir.mkdir()
+    (case_dir / "dependencies.json").write_text("{}", encoding="utf-8")
+    (case_dir / "signal.json").write_text(
+        json.dumps(
+            {
+                "time": "2026-12-23T00:05:00Z",
+                "service": "nightly_job",
+                "metric": "rows",
+                "value": 980,
+                "baseline": 1000,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (case_dir / "metrics.csv").write_text(
+        "\n".join(
+            [
+                "time,service,metric,value",
+                "2026-12-19T23:55:00Z,nightly_job,rows,1000",
+                "2026-12-20T23:55:00Z,nightly_job,rows,1001",
+                "2026-12-21T23:55:00Z,nightly_job,rows,999",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    sig = load_signal(case_dir)
+    hist = history_for_same_time(case_dir, sig)
+    assert len(hist) == 3
+    det = detect(sig, hist, 0, _test_settings())
+    assert det.is_incident is False
+
+
+def test_verify_downgrades_when_contradictions_present(tmp_path: Path) -> None:
+    def handler(prompt: str, schema: Type[BaseModel], idx: int) -> BaseModel:
+        if schema is LLMInvestigationResponse:
+            return LLMInvestigationResponse(
+                domain="schema_contract",
+                root_cause="Schema change",
+                causal_chain=[Claim(text="Column renamed", evidence_ids=["E-001", "E-002"])],
+                hypotheses=[
+                    Hypothesis(statement="H1", status="supported", supporting_ids=["E-001"]),
+                    Hypothesis(statement="H2", status="rejected", contradicting_ids=["E-002"]),
+                ],
+            )
+        return LLMVerificationResponse(
+            supported=True,
+            contradictions=["E-002 shows another service was unaffected"],
+            reason="Supported with contradiction",
+        )
+
+    llm = FakeLLM(_test_settings(), handler)
+    result = run_investigation(INCIDENTS / "case_01", tmp_path / "out", _test_settings(), llm=llm)
+    assert result.diagnosis is not None
+    assert result.diagnosis.status == "inconclusive"
+    assert result.diagnosis.confidence == "low"

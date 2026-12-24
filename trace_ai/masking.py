@@ -23,12 +23,13 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
         re.compile(r"\b(?:sk|pk|rk|ghp|gho|xoxb|xoxp|gsk|AIza)[-_A-Za-z0-9]{10,}\b"),
         "[REDACTED_KEY]",
     ),
-    # Key=value or key: value secrets
+    # Key=value or JSON "key": "value" secrets (including prefixed keys like DB_PASSWORD, client_secret)
     (
         re.compile(
-            r"(?i)\b(api[_-]?key|token|secret|password|passwd|pwd|access[_-]?key|auth[_-]?token)\s*([:=])\s*['\"]?([^\s'\",;]+)['\"]?"
+            r"(?i)(['\"]?)([A-Za-z0-9_]*(?:api[_-]?key|token|secret[_-]?key|secret|password|passwd|pwd|access[_-]?key|auth[_-]?token|private[_-]?key))\1\s*([:=])\s*(?:\"([^\"]+)\"|'([^']+)'|([^\s'\",;}\]]+))"
         ),
-        r"\1\2[REDACTED]",
+        lambda m: f"{m.group(1)}{m.group(2)}{m.group(1)}{m.group(3)}"
+        + (f'"{ "[REDACTED]" }"' if m.group(4) is not None else (f"'[REDACTED]'" if m.group(5) is not None else "[REDACTED]")),
     ),
     # Email addresses
     (

@@ -21,6 +21,7 @@ class Settings:
     groq_model: str
     baseline_deviation_threshold: float = 0.30
     history_zscore_threshold: float = 2.5
+    min_relative_change: float = 0.10
     min_history_points: int = 3
     max_log_lines: int = 80
     llm_timeout_seconds: int = 30
@@ -59,6 +60,7 @@ def load_settings(env_path: Optional[Path] = None) -> Settings:
         groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip(),
         baseline_deviation_threshold=_get_float("BASELINE_DEVIATION_THRESHOLD", 0.30),
         history_zscore_threshold=_get_float("HISTORY_ZSCORE_THRESHOLD", 2.5),
+        min_relative_change=_get_float("MIN_RELATIVE_CHANGE", 0.10),
         min_history_points=_get_int("MIN_HISTORY_POINTS", 3),
         max_log_lines=_get_int("MAX_LOG_LINES", 80),
         llm_timeout_seconds=_get_int("LLM_TIMEOUT_SECONDS", 30),

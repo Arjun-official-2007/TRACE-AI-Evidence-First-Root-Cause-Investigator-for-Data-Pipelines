@@ -16,6 +16,7 @@ from trace_ai.detect import (
 )
 from trace_ai.investigate import collect_evidence, investigate
 from trace_ai.llm import LLM, LLMUnavailable
+from trace_ai.masking import mask
 from trace_ai.report import build_timeline, write_json, write_markdown, write_trace
 from trace_ai.schemas import Diagnosis, Result
 from trace_ai.tools import EvidenceStore, downstream_of
@@ -36,7 +37,12 @@ def run_investigation(
 
     trace_steps: list[dict[str, Any]] = []
 
-    signal = load_signal(folder)
+    raw_signal = load_signal(folder)
+    signal = raw_signal.model_copy(
+        update={
+            "message": mask(raw_signal.message) if raw_signal.message else None
+        }
+    )
     history = history_for_same_time(folder, signal)
     downstream = downstream_of(folder, signal.service)
     detection = detect(signal, history, len(downstream), cfg)

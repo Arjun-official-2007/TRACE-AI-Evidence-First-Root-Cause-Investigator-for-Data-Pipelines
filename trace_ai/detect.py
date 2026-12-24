@@ -46,7 +46,8 @@ def history_for_same_time(folder: str | Path, signal: Signal) -> list[float]:
             if row_dt.date() >= target_date:
                 continue
             row_minutes = row_dt.hour * 60 + row_dt.minute
-            if abs(row_minutes - target_minutes) <= 30:
+            diff = abs(row_minutes - target_minutes)
+            if min(diff, 1440 - diff) <= 30:
                 values.append(float(row["value"]))
     return values
 
@@ -104,14 +105,15 @@ def detect(
             z_score = abs(signal.value - mean) / stdev
             is_anomalous = z_score >= settings.history_zscore_threshold
 
-        if not is_anomalous:
+        within_rel_tolerance = abs(dev_pct) < settings.min_relative_change * 100.0
+        if not is_anomalous or within_rel_tolerance:
             return Detection(
                 is_incident=False,
                 severity="none",
                 deviation_percent=round(dev_pct, 2),
                 reason=(
                     f"False alarm: value {signal.value} is within normal range for this time of day "
-                    f"(history mean={mean:.2f}, stdev={stdev:.2f}, z={z_score:.2f} < {settings.history_zscore_threshold})."
+                    f"(history mean={mean:.2f}, stdev={stdev:.2f}, z={z_score:.2f}, dev={dev_pct:.1f}%)."
                 ),
             )
 
