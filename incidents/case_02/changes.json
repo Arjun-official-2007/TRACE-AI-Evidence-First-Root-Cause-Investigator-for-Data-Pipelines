@@ -1,0 +1,14 @@
+[
+  {
+    "time": "2026-12-23T10:00:00Z",
+    "service": "billing_export",
+    "type": "deployment",
+    "description": "Updated PDF template footer"
+  },
+  {
+    "time": "2026-12-23T14:17:00Z",
+    "service": "partner_api_gateway",
+    "type": "config_change",
+    "description": "Increased worker_concurrency from 2 to 20 for backfill"
+  }
+]
