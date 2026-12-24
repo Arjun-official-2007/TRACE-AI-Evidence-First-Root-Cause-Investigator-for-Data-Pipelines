@@ -40,9 +40,9 @@ def _test_settings() -> Settings:
     return Settings(
         provider="gemini",
         gemini_api_key="fake-key-for-tests",
-        gemini_model="gemini-2.5-flash",
+        gemini_model="gemini-3.5-flash-lite",
         groq_api_key="fake-groq-key",
-        groq_model="llama-3.3-70b-versatile",
+        groq_model="openai/gpt-oss-120b",
     )
 
 
@@ -485,3 +485,76 @@ def test_verify_downgrades_when_contradictions_present(tmp_path: Path) -> None:
     assert result.diagnosis is not None
     assert result.diagnosis.status == "inconclusive"
     assert result.diagnosis.confidence == "low"
+
+
+@pytest.mark.parametrize(
+    "raw,secret",
+    [
+        ("key AKIAIOSFODNN7EXAMPLE", "AKIAIOSFODNN7EXAMPLE"),
+        ("got eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcDEF123456", "eyJzdWIiOiIxIn0"),
+        (json.dumps('{"password": "Hunter2x"}'), "Hunter2x"),
+        ("GET https://bob:Hunter2x@host/x", "Hunter2x"),
+        ("the password is Hunter2x", "Hunter2x"),
+        ("the password was Hunter2x", "Hunter2x"),
+    ],
+)
+def test_masking_more_secret_formats(raw: str, secret: str) -> None:
+    from trace_ai.masking import mask
+
+    assert secret not in mask(raw)
+
+
+def test_masking_leaves_ordinary_text() -> None:
+    from trace_ai.masking import mask
+
+    text = "password authentication failed at 2026-12-23T09:15:00Z (E-001) https://host:5432/db"
+    assert mask(text) == text
+
+
+def test_llm_output_and_signal_are_masked_in_reports(tmp_path: Path) -> None:
+    case_dir = tmp_path / "case"
+    shutil.copytree(INCIDENTS / "case_01", case_dir)
+    data = json.loads((case_dir / "signal.json").read_text(encoding="utf-8"))
+    data["message"] = "failed, password is Hunter2x"
+    (case_dir / "signal.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def handler(prompt: str, schema: Type[BaseModel], idx: int) -> BaseModel:
+        if schema is LLMInvestigationResponse:
+            return LLMInvestigationResponse(
+                root_cause="x",
+                causal_chain=[Claim(text="DB_PASSWORD=ClaimSecret1", evidence_ids=["E-001"])],
+                hypotheses=[
+                    Hypothesis(statement="token=HypSecret2", status="supported"),
+                    Hypothesis(statement="other", status="rejected"),
+                ],
+            )
+        return LLMVerificationResponse(supported=True)
+
+    run_investigation(case_dir, tmp_path / "out", _test_settings(), llm=FakeLLM(_test_settings(), handler))
+    for name in ("report.json", "report.md", "trace.json"):
+        text = (tmp_path / "out" / name).read_text(encoding="utf-8")
+        for secret in ("Hunter2x", "ClaimSecret1", "HypSecret2"):
+            assert secret not in text, name
+    json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+
+
+def test_missing_logs_are_reported_and_block_high_confidence(tmp_path: Path) -> None:
+    def handler(prompt: str, schema: Type[BaseModel], idx: int) -> BaseModel:
+        if schema is LLMInvestigationResponse:
+            assert "logs.jsonl is absent" in prompt
+            return LLMInvestigationResponse(
+                root_cause="Upstream wrote no rows",
+                causal_chain=[Claim(text="No rows", evidence_ids=["E-001", "E-002"])],
+                hypotheses=[
+                    Hypothesis(statement="H1", status="supported"),
+                    Hypothesis(statement="H2", status="unknown"),
+                ],
+            )
+        return LLMVerificationResponse(supported=True)
+
+    result = run_investigation(
+        INCIDENTS / "case_04", tmp_path / "out", _test_settings(), llm=FakeLLM(_test_settings(), handler)
+    )
+    assert result.diagnosis is not None
+    assert "Missing data: logs.jsonl is absent." in result.diagnosis.missing_evidence
+    assert result.diagnosis.confidence != "high"

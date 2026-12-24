@@ -19,7 +19,12 @@ from trace_ai.llm import LLM, LLMUnavailable
 from trace_ai.masking import mask
 from trace_ai.report import build_timeline, write_json, write_markdown, write_trace
 from trace_ai.schemas import Diagnosis, Result
-from trace_ai.tools import EvidenceStore, downstream_of
+from trace_ai.tools import (
+    EvidenceStore,
+    downstream_of,
+    missing_sources,
+    upstream_of,
+)
 from trace_ai.verify import verify
 
 
@@ -92,9 +97,17 @@ def run_investigation(
         trace_steps=trace_steps,
     )
 
+    missing = missing_sources(
+        folder, [signal.service] + upstream_of(folder, signal.service), signal.time
+    )
+
     try:
         raw_diag = investigate(
             folder, signal, store, client, cfg, trace_steps=trace_steps
+        )
+        # Record gaps before verify() computes confidence.
+        raw_diag = raw_diag.model_copy(
+            update={"missing_evidence": raw_diag.missing_evidence + missing}
         )
         final_diag = verify(
             raw_diag, signal, store, client, trace_steps=trace_steps
@@ -106,7 +119,7 @@ def run_investigation(
             root_cause="Investigation inconclusive because LLM providers were unavailable.",
             causal_chain=[],
             hypotheses=[],
-            missing_evidence=[f"LLMUnavailable: {exc}"],
+            missing_evidence=[f"LLMUnavailable: {exc}"] + missing,
             confidence="low",
             confidence_reason="LLM unavailable during investigation.",
         )
@@ -149,7 +162,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     domain = result.diagnosis.domain if result.diagnosis else "none"
     confidence = result.diagnosis.confidence if result.diagnosis else "n/a"
     print(
-        f"TRACE AI complete | service={result.signal.service} | "
+        f"TRACE AI complete | service={mask(result.signal.service)} | "
         f"status={status} | severity={result.detection.severity} | "
         f"domain={domain} | confidence={confidence} | out={args.out}"
     )

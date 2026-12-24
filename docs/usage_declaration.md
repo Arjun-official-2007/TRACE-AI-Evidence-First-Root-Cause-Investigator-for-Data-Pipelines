@@ -4,13 +4,12 @@
 
 | Role | Provider | Model | SDK / Package |
 | --- | --- | --- | --- |
-| Primary Investigation & Verification | Google Gemini | `gemini-2.5-flash` (configurable via `GEMINI_MODEL`) | `google-genai` |
-| Backup Investigation & Verification | Groq | `llama-3.3-70b-versatile` (configurable via `GROQ_MODEL`) | `groq` |
+| Primary Investigation & Verification | Google Gemini | `gemini-3.5-flash-lite` (configurable via `GEMINI_MODEL`) | `google-genai` |
+| Backup Investigation & Verification | Groq | `openai/gpt-oss-120b` (configurable via `GROQ_MODEL`) | `groq` |
 
 ## Generation Parameters
 
-- **Temperature**: `0.0`
-- **Seed**: 
+- **Temperature**: `0.0` for Groq; not sent to Gemini (deprecated for `gemini-3.5-flash-lite`)
 - **Timeout**: `30` seconds (`LLM_TIMEOUT_SECONDS`)
 - **Max Investigation Rounds**: `3` (1 initial + up to 2 `need_more` rounds)
 - **Max LLM Calls**: `8` hard limit (1 call always reserved for verification)

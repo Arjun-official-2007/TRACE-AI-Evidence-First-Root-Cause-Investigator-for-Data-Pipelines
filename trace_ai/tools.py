@@ -33,7 +33,8 @@ def _load_dependencies(folder: str | Path) -> dict[str, list[str]]:
     dep_path = safe_path(folder, "dependencies.json")
     if not dep_path.exists():
         return {}
-    return json.loads(dep_path.read_text(encoding="utf-8"))
+    text = dep_path.read_text(encoding="utf-8").strip()
+    return json.loads(text) if text else {}
 
 
 def upstream_of(folder: str | Path, service: str) -> list[str]:
@@ -180,7 +181,7 @@ def read_changes(
         return []
 
     service_set = set(services) if services else None
-    rows = json.loads(changes_path.read_text(encoding="utf-8"))
+    rows = json.loads(changes_path.read_text(encoding="utf-8").strip() or "[]")
     items: list[Evidence] = []
 
     for idx, row in enumerate(rows, start=1):
@@ -203,6 +204,32 @@ def read_changes(
         )
     items.sort(key=lambda ev: ev.time)
     return items
+
+
+def missing_sources(
+    folder: str | Path,
+    services: list[str],
+    end_time: datetime | str,
+) -> list[str]:
+    """Describe absent or empty telemetry. An empty changes list ([]) is valid data."""
+    notes: list[str] = []
+    unusable: set[str] = set()
+    for name in ("logs.jsonl", "metrics.csv", "changes.json", "dependencies.json"):
+        path = safe_path(folder, name)
+        if not path.exists():
+            state = "absent"
+        else:
+            lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            header_only = name == "metrics.csv" and len(lines) == 1
+            state = "empty" if not lines or header_only else ""
+        if state:
+            unusable.add(name)
+            notes.append(f"Missing data: {name} is {state}.")
+    if "logs.jsonl" not in unusable:
+        for service in services:
+            if not read_logs(folder, [service], end_time, max_lines=1):
+                notes.append(mask(f"Missing data: no logs for service {service}."))
+    return notes
 
 
 class EvidenceStore:

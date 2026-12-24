@@ -2,7 +2,7 @@
 
 TRACE AI is a read-only command-line AI agent that investigates data platform incidents from an alert signal and local telemetry (`logs.jsonl`, `metrics.csv`, `changes.json`, `dependencies.json`). It filters out false alarms deterministically, traces upstream dependencies, redacts secrets, generates competing hypotheses with cited evidence IDs, verifies claims and time ordering, and outputs JSON, Markdown, and a full reasoning trace.
 
-> **Simulated Data Notice**: All incident folders under `incidents/` (`case_01`, `case_02`, `case_03`) contain **simulated** telemetry, fake credentials, and synthetic dependency graphs created for prototype evaluation.
+> **Simulated Data Notice**: All incident folders under `incidents/` (`case_01` to `case_04`; `case_04` has no logs on purpose) contain **simulated** telemetry, fake credentials, and synthetic dependency graphs created for prototype evaluation.
 
 ## Problem
 
@@ -89,6 +89,16 @@ docker run --rm --env-file .env \
 ```
 
 On Windows PowerShell, replace `$(pwd)` with `${PWD}`.
+
+### Docker Compose
+
+With `.env` in place, one command builds and runs `case_01`:
+
+```bash
+mkdir -p outputs && docker compose run --build --rm trace-ai
+```
+
+For another case, append `incidents/case_04 --out outputs/case_04`. On Linux, if your user ID is not 1000, prefix the command with `UID=$(id -u) GID=$(id -g)` using `env`.
 
 ## Tests
 

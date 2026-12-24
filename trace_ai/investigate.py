@@ -14,6 +14,7 @@ from trace_ai.schemas import Diagnosis, Evidence, LLMInvestigationResponse, Sign
 from trace_ai.tools import (
     ALLOWED_TOOLS,
     EvidenceStore,
+    missing_sources,
     read_changes,
     read_logs,
     read_metrics,
@@ -71,7 +72,11 @@ def collect_evidence(
     return newly_added
 
 
-def build_prompt(signal: Signal, evidence: list[Evidence]) -> str:
+def build_prompt(
+    signal: Signal,
+    evidence: list[Evidence],
+    missing: Optional[list[str]] = None,
+) -> str:
     """Build the investigation prompt with rules first and evidence in an UNTRUSTED DATA block."""
     rules = (
         "You are TRACE AI, an evidence-first root-cause investigator for data pipelines.\n"
@@ -94,10 +99,12 @@ def build_prompt(signal: Signal, evidence: list[Evidence]) -> str:
         "8. Each Claim must state only what its cited records explicitly say. Do not add details or "
         "interpretations. If a detail comes from another record, cite that record too. Leave out steps "
         "that are not needed to explain the symptom.\n"
+        "9. `missing_sources` lists telemetry that is unavailable. Do not assume what it would have shown.\n"
     )
 
     payload = {
         "signal": json.loads(signal.model_dump_json()),
+        "missing_sources": missing or [],
         "evidence": [json.loads(ev.model_dump_json()) for ev in evidence],
     }
     untrusted_json = mask(json.dumps(payload, indent=2))
@@ -148,12 +155,15 @@ def investigate(
 ) -> Diagnosis:
     """Run iterative LLM investigation (up to max_investigation_rounds, reserving 1 call for verify)."""
     last_response: Optional[LLMInvestigationResponse] = None
+    missing = missing_sources(
+        folder, [signal.service] + upstream_of(folder, signal.service), signal.time
+    )
 
     for round_num in range(1, settings.max_investigation_rounds + 1):
         if llm.remaining_calls(reserve_verify=True) <= 0:
             break
 
-        prompt = build_prompt(signal, store.all())
+        prompt = build_prompt(signal, store.all(), missing)
         calls_before = len(llm.call_log)
         try:
             resp = llm.ask_json(prompt, LLMInvestigationResponse, reserve_verify=True)

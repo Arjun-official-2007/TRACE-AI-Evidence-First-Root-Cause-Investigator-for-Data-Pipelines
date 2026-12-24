@@ -60,7 +60,6 @@ class LLM:
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=schema,
-                temperature=self.settings.temperature,
                 http_options=types.HttpOptions(timeout=self.settings.llm_timeout_seconds * 1000),
             ),
         )

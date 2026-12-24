@@ -55,9 +55,9 @@ def load_settings(env_path: Optional[Path] = None) -> Settings:
     return Settings(
         provider=provider,
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
         groq_api_key=os.getenv("GROQ_API_KEY") or None,
-        groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip(),
+        groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip(),
         baseline_deviation_threshold=_get_float("BASELINE_DEVIATION_THRESHOLD", 0.30),
         history_zscore_threshold=_get_float("HISTORY_ZSCORE_THRESHOLD", 2.5),
         min_relative_change=_get_float("MIN_RELATIVE_CHANGE", 0.10),

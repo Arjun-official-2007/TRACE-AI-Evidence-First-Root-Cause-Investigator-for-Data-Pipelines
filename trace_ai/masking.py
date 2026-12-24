@@ -13,6 +13,30 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
         ),
         r"\1[REDACTED]:[REDACTED]@",
     ),
+    # Credentials in any other URL (e.g. https://user:pass@host)
+    (
+        re.compile(r"\b([a-z][a-z0-9+.\-]*://)(?!\[REDACTED\])[^:\s/@]+:[^@\s/]+@", re.IGNORECASE),
+        r"\1[REDACTED]:[REDACTED]@",
+    ),
+    # AWS access key IDs
+    (re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), "[REDACTED_KEY]"),
+    # Bare JWTs
+    (
+        re.compile(r"\beyJ[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]*"),
+        "[REDACTED_JWT]",
+    ),
+    # Escaped JSON secrets, e.g. \"password\": \"x\"
+    (
+        re.compile(
+            r"""(?i)(\\+")([A-Za-z0-9_]*(?:api[_-]?key|token|secret[_-]?key|secret|password|passwd|pwd|access[_-]?key|private[_-]?key))(\\+")(\s*:\s*)(\\+")(.+?)(?=\5)"""
+        ),
+        r"\1\2\3\4\5[REDACTED]",
+    ),
+    # Free text: "password is X" / "password was X"
+    (
+        re.compile(r"(?i)\b((?:password|passwd|pwd)\s+(?:is|was)\s+)(?!\[REDACTED)\S+"),
+        r"\1[REDACTED]",
+    ),
     # Bearer tokens
     (
         re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{8,}", re.IGNORECASE),

@@ -25,12 +25,17 @@ def _mask_recursive(obj: Any) -> Any:
     return obj
 
 
+def _masked(result: Result) -> Result:
+    """Return a copy of the result with every string field masked."""
+    return Result.model_validate(_mask_recursive(result.model_dump(mode="json")))
+
+
 def write_json(result: Result, out_dir: str | Path) -> Path:
     """Write the structured Result as report.json."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     path = out / "report.json"
-    path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    path.write_text(_masked(result).model_dump_json(indent=2), encoding="utf-8")
     return path
 
 
@@ -61,6 +66,8 @@ def write_markdown(
     out.mkdir(parents=True, exist_ok=True)
     path = out / "report.md"
 
+    result = _masked(result)
+    downstream_impact = _mask_recursive(downstream_impact)
     diag = result.diagnosis
     det = result.detection
     sig = result.signal
