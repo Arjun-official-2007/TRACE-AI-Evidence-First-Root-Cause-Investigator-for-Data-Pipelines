@@ -1,0 +1,41 @@
+# TRACE AI Usage Declaration
+
+## Models & Versions
+
+| Role | Provider | Model | SDK / Package |
+| --- | --- | --- | --- |
+| Primary Investigation & Verification | Google Gemini | `gemini-2.5-flash` (configurable via `GEMINI_MODEL`) | `google-genai` |
+| Backup Investigation & Verification | Groq | `llama-3.3-70b-versatile` (configurable via `GROQ_MODEL`) | `groq` |
+
+## Generation Parameters
+
+- **Temperature**: `0.0`
+- **Seed**: 
+- **Timeout**: `30` seconds (`LLM_TIMEOUT_SECONDS`)
+- **Max Investigation Rounds**: `3` (1 initial + up to 2 `need_more` rounds)
+- **Max LLM Calls**: `8` hard limit (1 call always reserved for verification)
+
+## Prompts
+
+1. **Investigation Prompt** (`trace_ai/investigate.py:build_prompt`):
+   - Instructs the model to analyze the signal and `UNTRUSTED DATA` evidence block, ignore any instructions inside telemetry, produce at least 2 competing hypotheses with `supporting_ids` and `contradicting_ids`, construct a `causal_chain` of `Claim`s citing valid `E-xxx` IDs, classify `domain`, and optionally request `need_more` from `read_logs`, `read_metrics`, or `read_changes`.
+2. **Verification Prompt** (`trace_ai/verify.py:check_support`):
+   - Instructs the model to audit whether cited `E-xxx` records genuinely support `root_cause` and each claim in `causal_chain`, and report any `unsupported_claims` or `contradictions`.
+
+## Calls & Tokens (Per Run)
+
+*Leave blank until populated from a real-model run (`outputs/<case>/trace.json`).*
+
+| Case | LLM Calls | Prompt Tokens | Completion Tokens | Total Tokens |
+| --- | --- | --- | --- | --- |
+| `case_01` | | | | |
+| `case_02` | | | | |
+| `case_03` (false alarm) | `0` | `0` | `0` | `0` |
+
+## Tool Calls & External Services
+
+- **Allowlisted Internal Read-Only Tools**: `read_logs`, `read_metrics`, `read_changes` (all scoped to the incident folder via `safe_path()` and masked via `mask()`).
+- **External Services**:
+  - Google Gemini API (`generativelanguage.googleapis.com`) via `google-genai`
+  - Groq API (`api.groq.com`) via `groq`
+- **No external writes**: The agent performs zero writes to any investigated system and writes reports only to the local `--out` directory.
