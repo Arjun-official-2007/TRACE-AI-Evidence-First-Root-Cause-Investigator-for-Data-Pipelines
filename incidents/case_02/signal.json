@@ -1,0 +1,8 @@
+{
+  "time": "2026-12-23T14:30:00Z",
+  "service": "crm_sync",
+  "metric": "rows_ingested",
+  "value": 180,
+  "baseline": 5000,
+  "message": "crm_sync row count dropped sharply"
+}
