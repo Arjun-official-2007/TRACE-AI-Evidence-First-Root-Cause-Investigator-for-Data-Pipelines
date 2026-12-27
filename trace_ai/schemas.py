@@ -114,12 +114,82 @@ class LLMVerificationResponse(BaseModel):
     reason: str = ""
 
 
+class Action(BaseModel):
+    """Single proposed remediation action backed by evidence IDs."""
+
+    text: str
+    why: str
+    command: Optional[str] = None
+    evidence_ids: list[str] = Field(default_factory=list)
+
+
+class Risk(BaseModel):
+    """Potential risk of applying the proposed remediation."""
+
+    text: str
+    level: Literal["low", "medium", "high"] = "medium"
+
+
+class Impact(BaseModel):
+    """Deterministic downstream impact computed from dependencies.json."""
+
+    services: list[str] = Field(default_factory=list)
+    severity: SeverityType = "low"
+
+
+class LLMRemediationResponse(BaseModel):
+    """Structured JSON output expected from the remediation proposal LLM call."""
+
+    actions: list[Action] = Field(default_factory=list)
+    risks: list[Risk] = Field(default_factory=list)
+    validation: list[str] = Field(default_factory=list)
+    rollback: str = ""
+
+
+class Remediation(BaseModel):
+    """Verified remediation proposal with deterministic impact."""
+
+    actions: list[Action] = Field(default_factory=list)
+    risks: list[Risk] = Field(default_factory=list)
+    validation: list[str] = Field(default_factory=list)
+    rollback: str = ""
+    impact: Impact = Field(default_factory=Impact)
+
+
+class ApprovalPackage(BaseModel):
+    """Self-contained human-review package for a diagnosed incident."""
+
+    package_id: str
+    created_at: datetime
+    signal: Signal
+    severity: SeverityType
+    root_cause: str
+    confidence: ConfidenceLevel
+    cited_evidence: list[Evidence] = Field(default_factory=list)
+    remediation: Remediation
+
+
+DecisionChoice = Literal["approve", "reject", "return"]
+
+
+class Decision(BaseModel):
+    """Human approval decision recorded against a specific package hash."""
+
+    package_id: str
+    choice: DecisionChoice
+    reviewer: str
+    comment: str = ""
+    package_hash: str
+    time: datetime
+
+
 class Result(BaseModel):
     """Top-level investigation output."""
 
     signal: Signal
     detection: Detection
     diagnosis: Optional[Diagnosis] = None
+    remediation: Optional[Remediation] = None
     evidence: list[Evidence] = Field(default_factory=list)
     timeline: list[Evidence] = Field(default_factory=list)
     usage: dict[str, Any] = Field(default_factory=dict)

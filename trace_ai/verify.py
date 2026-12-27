@@ -72,6 +72,7 @@ def check_support(
     diagnosis: Diagnosis,
     store: EvidenceStore,
     llm: LLM,
+    prefer: Optional[str] = None,
 ) -> LLMVerificationResponse:
     """Ask the LLM whether the cited evidence actually supports each claim."""
     cited_ids: set[str] = set()
@@ -100,34 +101,67 @@ def check_support(
         f"{mask(json.dumps({'root_cause': diagnosis.root_cause, 'causal_chain': [c.model_dump() for c in diagnosis.causal_chain], 'evidence': cited_evidence}, indent=2))}\n"
         "=== END UNTRUSTED DATA ===\n"
     )
+    if prefer is not None:
+        return llm.ask_json(prompt, LLMVerificationResponse, reserve_verify=False, prefer=prefer)
     return llm.ask_json(prompt, LLMVerificationResponse, reserve_verify=False)
 
 
 def _compute_confidence(
     diagnosis: Diagnosis,
     support_resp: LLMVerificationResponse,
+    store: Optional[EvidenceStore] = None,
+    signal_service: Optional[str] = None,
 ) -> tuple[ConfidenceLevel, str]:
-    """Rule-based confidence label from coverage, agreement, time order, and contradictions."""
-    distinct_ids = {eid for claim in diagnosis.causal_chain for eid in claim.evidence_ids}
-    has_contradictions = bool(support_resp.contradictions)
-    has_missing = bool(diagnosis.missing_evidence)
-    enough_hypotheses = len(diagnosis.hypotheses) >= 2
+    """Rule-based confidence label from 4-point rubric and contradiction check."""
+    if support_resp.contradictions:
+        return (
+            "low",
+            "Low confidence: contradictions detected during verification.",
+        )
 
-    if len(distinct_ids) >= 2 and enough_hypotheses and not has_contradictions and not has_missing:
-        return (
-            "high",
-            f"High confidence: {len(distinct_ids)} distinct evidence records support the causal chain, "
-            f"{len(diagnosis.hypotheses)} hypotheses evaluated, valid time order, and no contradictions.",
-        )
-    if len(distinct_ids) >= 1 and not has_contradictions:
-        return (
-            "medium",
-            f"Medium confidence: {len(distinct_ids)} evidence record(s) support the causal chain "
-            "with valid time order, though some evidence gaps remain.",
-        )
+    cited_ids = {eid for claim in diagnosis.causal_chain for eid in claim.evidence_ids}
+    files: set[str] = set()
+    has_change_or_upstream = False
+    for eid in cited_ids:
+        ev = store.get(eid) if store is not None else None
+        if ev is None:
+            continue
+        if ev.source != "signal.json + detection":
+            files.add(ev.source.split(":", 1)[0])
+        if ev.source.startswith("changes.json"):
+            has_change_or_upstream = True
+        if signal_service and ev.service and ev.service != signal_service:
+            has_change_or_upstream = True
+
+    all_others_rejected = (
+        len(diagnosis.hypotheses) >= 2
+        and sum(1 for h in diagnosis.hypotheses if h.status == "supported") == 1
+        and all(h.status in {"supported", "rejected"} for h in diagnosis.hypotheses)
+    )
+    no_missing = not diagnosis.missing_evidence
+
+    points = 0
+    reasons: list[str] = []
+    if len(files) >= 2:
+        points += 1
+        reasons.append("evidence from 2+ files")
+    if has_change_or_upstream:
+        points += 1
+        reasons.append("cited change or upstream service")
+    if all_others_rejected:
+        points += 1
+        reasons.append("all alternative hypotheses rejected")
+    if no_missing:
+        points += 1
+        reasons.append("no missing evidence")
+
+    if points >= 4:
+        return ("high", f"High confidence (4/4): {', '.join(reasons)}.")
+    if points >= 2:
+        return ("medium", f"Medium confidence ({points}/4): {', '.join(reasons)}.")
     return (
         "low",
-        "Low confidence: limited evidence coverage or contradictions detected.",
+        f"Low confidence ({points}/4): limited evidence corroboration.",
     )
 
 
@@ -173,9 +207,19 @@ def verify(
             }
         )
 
+    inv_provider = next(
+        (c.get("provider") for c in reversed(llm.call_log) if c.get("status") == "ok"),
+        None,
+    )
+    prefer: Optional[str] = None
+    if inv_provider == "gemini":
+        prefer = "groq"
+    elif inv_provider == "groq":
+        prefer = "gemini"
+
     calls_before = len(llm.call_log)
     try:
-        support_resp = check_support(diagnosis, store, llm)
+        support_resp = check_support(diagnosis, store, llm, prefer=prefer)
     except LLMUnavailable as exc:
         reason = f"Verification LLM call unavailable: {exc}"
         return diagnosis.model_copy(
@@ -195,6 +239,7 @@ def verify(
                 "time": datetime.now(timezone.utc).isoformat(),
                 "model": call_meta.get("model", ""),
                 "provider": call_meta.get("provider", ""),
+                "preferred_provider": prefer or "",
                 "tokens": call_meta.get("total_tokens", 0),
                 "supported": support_resp.supported,
                 "unsupported_claims": support_resp.unsupported_claims,
@@ -220,7 +265,9 @@ def verify(
             }
         )
 
-    confidence, conf_reason = _compute_confidence(diagnosis, support_resp)
+    confidence, conf_reason = _compute_confidence(
+        diagnosis, support_resp, store=store, signal_service=signal.service
+    )
     return diagnosis.model_copy(
         update={
             "status": "diagnosed",

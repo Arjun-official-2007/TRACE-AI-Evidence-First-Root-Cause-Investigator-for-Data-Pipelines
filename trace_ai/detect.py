@@ -4,18 +4,15 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import statistics
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from trace_ai.config import Settings
 from trace_ai.masking import mask
 from trace_ai.schemas import Detection, Evidence, SeverityType, Signal
-from trace_ai.tools import safe_path
-
-
-def _parse_iso(ts: str) -> datetime:
-    return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+from trace_ai.tools import _parse_iso, safe_path
 
 
 def load_signal(folder: str | Path) -> Signal:
@@ -42,13 +39,19 @@ def history_for_same_time(folder: str | Path, signal: Signal) -> list[float]:
         for row in reader:
             if row.get("service") != signal.service or row.get("metric") != signal.metric:
                 continue
-            row_dt = _parse_iso(row["time"])
+            try:
+                if not row.get("time"):
+                    continue
+                row_dt = _parse_iso(str(row["time"]))
+                val = float(row["value"])
+            except (ValueError, TypeError, KeyError):
+                continue
             if row_dt.date() >= target_date:
                 continue
             row_minutes = row_dt.hour * 60 + row_dt.minute
             diff = abs(row_minutes - target_minutes)
             if min(diff, 1440 - diff) <= 30:
-                values.append(float(row["value"]))
+                values.append(val)
     return values
 
 
@@ -64,7 +67,7 @@ def _severity_from_deviation(abs_dev_pct: float, downstream_count: int) -> Sever
 
 def _severity_without_numbers(message: str | None, downstream_count: int) -> SeverityType:
     msg = (message or "").lower()
-    is_severe = any(word in msg for word in ("critical", "fatal", "abort", "failed", "crash", "down"))
+    is_severe = bool(re.search(r"\b(?:critical|fatal|abort|failed|crash|down)\b", msg))
     if is_severe and downstream_count >= 2:
         return "critical"
     if is_severe or downstream_count >= 2:

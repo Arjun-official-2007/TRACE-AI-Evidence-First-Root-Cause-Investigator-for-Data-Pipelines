@@ -26,7 +26,7 @@ class Settings:
     max_log_lines: int = 80
     llm_timeout_seconds: int = 30
     max_investigation_rounds: int = 3
-    max_llm_calls: int = 8
+    max_llm_calls: int = 10
     temperature: float = 0.0
 
 
@@ -65,6 +65,6 @@ def load_settings(env_path: Optional[Path] = None) -> Settings:
         max_log_lines=_get_int("MAX_LOG_LINES", 80),
         llm_timeout_seconds=_get_int("LLM_TIMEOUT_SECONDS", 30),
         max_investigation_rounds=_get_int("MAX_INVESTIGATION_ROUNDS", 3),
-        max_llm_calls=_get_int("MAX_LLM_CALLS", 8),
+        max_llm_calls=_get_int("MAX_LLM_CALLS", 10),
         temperature=0.0,
     )

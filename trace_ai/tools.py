@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import json
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -26,7 +26,14 @@ def safe_path(folder: str | Path, name: str) -> Path:
 
 
 def _parse_iso(ts: str) -> datetime:
-    return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
 def _load_dependencies(folder: str | Path) -> dict[str, list[str]]:
@@ -88,7 +95,7 @@ def read_logs(
     max_lines: int = 80,
 ) -> list[Evidence]:
     """Read masked log lines up to end_time, prioritizing errors, warnings, and recent lines."""
-    end_dt = _parse_iso(end_time) if isinstance(end_time, str) else end_time
+    end_dt = _ensure_utc(_parse_iso(end_time) if isinstance(end_time, str) else end_time)
     log_path = safe_path(folder, "logs.jsonl")
     if not log_path.exists():
         return []
@@ -102,11 +109,17 @@ def read_logs(
             line = raw.strip()
             if not line:
                 continue
-            row = json.loads(line)
-            row_service = row.get("service", "")
+            try:
+                row = json.loads(line)
+                if not isinstance(row, dict) or not row.get("time"):
+                    continue
+                row_dt = _parse_iso(str(row["time"]))
+            except (json.JSONDecodeError, ValueError, TypeError):
+                continue
+
+            row_service = str(row.get("service", ""))
             if service_set is not None and row_service not in service_set:
                 continue
-            row_dt = _parse_iso(row["time"])
             if row_dt > end_dt:
                 continue
             level = str(row.get("level", "INFO")).upper()
@@ -137,7 +150,7 @@ def read_metrics(
     end_time: datetime | str,
 ) -> list[Evidence]:
     """Read masked metric records for services up to end_time."""
-    end_dt = _parse_iso(end_time) if isinstance(end_time, str) else end_time
+    end_dt = _ensure_utc(_parse_iso(end_time) if isinstance(end_time, str) else end_time)
     metrics_path = safe_path(folder, "metrics.csv")
     if not metrics_path.exists():
         return []
@@ -148,10 +161,16 @@ def read_metrics(
     with metrics_path.open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         for lineno, row in enumerate(reader, start=2):
-            row_service = row.get("service", "")
+            try:
+                if not row.get("time"):
+                    continue
+                row_dt = _parse_iso(str(row["time"]))
+            except (ValueError, TypeError):
+                continue
+
+            row_service = str(row.get("service", ""))
             if service_set is not None and row_service not in service_set:
                 continue
-            row_dt = _parse_iso(row["time"])
             if row_dt > end_dt:
                 continue
             metric = row.get("metric", "")
@@ -175,20 +194,31 @@ def read_changes(
     end_time: datetime | str,
 ) -> list[Evidence]:
     """Read masked change records for services up to end_time."""
-    end_dt = _parse_iso(end_time) if isinstance(end_time, str) else end_time
+    end_dt = _ensure_utc(_parse_iso(end_time) if isinstance(end_time, str) else end_time)
     changes_path = safe_path(folder, "changes.json")
     if not changes_path.exists():
         return []
 
     service_set = set(services) if services else None
-    rows = json.loads(changes_path.read_text(encoding="utf-8").strip() or "[]")
+    try:
+        rows = json.loads(changes_path.read_text(encoding="utf-8").strip() or "[]")
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(rows, list):
+        return []
     items: list[Evidence] = []
 
     for idx, row in enumerate(rows, start=1):
-        row_service = row.get("service", "")
+        try:
+            if not isinstance(row, dict) or not row.get("time"):
+                continue
+            row_dt = _parse_iso(str(row["time"]))
+        except (ValueError, TypeError):
+            continue
+
+        row_service = str(row.get("service", ""))
         if service_set is not None and row_service not in service_set:
             continue
-        row_dt = _parse_iso(row["time"])
         if row_dt > end_dt:
             continue
         ctype = row.get("type", "change")
@@ -206,12 +236,77 @@ def read_changes(
     return items
 
 
+def bad_rows(folder: str | Path) -> dict[str, int]:
+    """Count skipped malformed rows per telemetry file in folder."""
+    counts: dict[str, int] = {}
+
+    log_path = safe_path(folder, "logs.jsonl")
+    if log_path.exists():
+        bad = 0
+        with log_path.open("r", encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                    if not isinstance(row, dict) or not row.get("time"):
+                        bad += 1
+                        continue
+                    _parse_iso(str(row["time"]))
+                except (json.JSONDecodeError, ValueError, TypeError):
+                    bad += 1
+        if bad:
+            counts["logs.jsonl"] = bad
+
+    metrics_path = safe_path(folder, "metrics.csv")
+    if metrics_path.exists():
+        bad = 0
+        with metrics_path.open("r", encoding="utf-8", newline="") as fh:
+            reader = csv.DictReader(fh)
+            for row in reader:
+                try:
+                    if not row.get("time"):
+                        bad += 1
+                        continue
+                    _parse_iso(str(row["time"]))
+                except (ValueError, TypeError):
+                    bad += 1
+        if bad:
+            counts["metrics.csv"] = bad
+
+    changes_path = safe_path(folder, "changes.json")
+    if changes_path.exists():
+        bad = 0
+        text = changes_path.read_text(encoding="utf-8").strip()
+        if text:
+            try:
+                rows = json.loads(text)
+                if not isinstance(rows, list):
+                    bad = 1
+                else:
+                    for row in rows:
+                        try:
+                            if not isinstance(row, dict) or not row.get("time"):
+                                bad += 1
+                                continue
+                            _parse_iso(str(row["time"]))
+                        except (ValueError, TypeError):
+                            bad += 1
+            except json.JSONDecodeError:
+                bad = 1
+        if bad:
+            counts["changes.json"] = bad
+
+    return counts
+
+
 def missing_sources(
     folder: str | Path,
     services: list[str],
     end_time: datetime | str,
 ) -> list[str]:
-    """Describe absent or empty telemetry. An empty changes list ([]) is valid data."""
+    """Describe absent, empty, or malformed telemetry. An empty changes list ([]) is valid data."""
     notes: list[str] = []
     unusable: set[str] = set()
     for name in ("logs.jsonl", "metrics.csv", "changes.json", "dependencies.json"):
@@ -225,6 +320,9 @@ def missing_sources(
         if state:
             unusable.add(name)
             notes.append(f"Missing data: {name} is {state}.")
+    for filename, count in bad_rows(folder).items():
+        noun = "row" if count == 1 else "rows"
+        notes.append(f"{count} bad {noun} skipped in {filename}.")
     if "logs.jsonl" not in unusable:
         for service in services:
             if not read_logs(folder, [service], end_time, max_lines=1):

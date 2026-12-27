@@ -72,10 +72,26 @@ def collect_evidence(
     return newly_added
 
 
+DOMAIN_GUIDE = (
+    "DOMAIN GUIDE (choose the domain of the root cause, not of the place where the symptom appeared):\n"
+    "- schema_contract: the shape, types, or column/field names of data changed and a consumer did not expect it.\n"
+    "- sql_transform: a SQL query, join, aggregation, or warehouse transformation logic failed or produced wrong results.\n"
+    "- cloud_service: a cloud infrastructure resource (storage, compute, quota, IAM, managed cluster) failed or throttled.\n"
+    "- auth_connectivity: authentication, credentials, tokens, TLS, DNS, or network connectivity failed.\n"
+    "- config_change: a configuration value, environment variable, feature flag, or deployment setting caused the failure.\n"
+    "- api_dependency: a called external or upstream API/service failed, timed out, returned errors, or rate-limited requests.\n"
+    "- data_quality: source data was missing, null, malformed, duplicated, stale, or violated business constraints.\n"
+    "- application_code: a bug, exception, memory/CPU issue, or logic error in application or worker code.\n"
+    "- data_pipeline: only for a job, DAG, or scheduling fault that fits no more specific domain.\n"
+    "- unknown: evidence is insufficient to determine the domain.\n"
+)
+
+
 def build_prompt(
     signal: Signal,
     evidence: list[Evidence],
     missing: Optional[list[str]] = None,
+    reviewer_note: Optional[str] = None,
 ) -> str:
     """Build the investigation prompt with rules first and evidence in an UNTRUSTED DATA block."""
     rules = (
@@ -91,7 +107,9 @@ def build_prompt(
         "cite at least one valid evidence ID.\n"
         "5. Choose `domain` strictly from the evidence: data_pipeline | schema_contract | "
         "sql_transform | cloud_service | auth_connectivity | config_change | api_dependency | "
-        "data_quality | application_code | unknown.\n"
+        "data_quality | application_code | unknown. "
+        "Choose the domain of the root cause, not of the place where the symptom appeared.\n"
+        f"{DOMAIN_GUIDE}"
         "6. If critical evidence is missing and a read-only tool call could help, set `need_more` "
         "to {\"tool\": \"read_logs|read_metrics|read_changes\", \"services\": [...], \"keyword\": \"...\"}. Otherwise set `need_more` to null.\n"
         "7. If available evidence is insufficient to establish a root cause, set `inconclusive` to true "
@@ -102,11 +120,13 @@ def build_prompt(
         "9. `missing_sources` lists telemetry that is unavailable. Do not assume what it would have shown.\n"
     )
 
-    payload = {
+    payload: dict[str, Any] = {
         "signal": json.loads(signal.model_dump_json()),
         "missing_sources": missing or [],
         "evidence": [json.loads(ev.model_dump_json()) for ev in evidence],
     }
+    if reviewer_note and reviewer_note.strip():
+        payload["reviewer_note"] = reviewer_note.strip()
     untrusted_json = mask(json.dumps(payload, indent=2))
 
     return (
@@ -152,6 +172,7 @@ def investigate(
     llm: LLM,
     settings: Settings,
     trace_steps: Optional[list[dict[str, Any]]] = None,
+    reviewer_note: Optional[str] = None,
 ) -> Diagnosis:
     """Run iterative LLM investigation (up to max_investigation_rounds, reserving 1 call for verify)."""
     last_response: Optional[LLMInvestigationResponse] = None
@@ -163,7 +184,7 @@ def investigate(
         if llm.remaining_calls(reserve_verify=True) <= 0:
             break
 
-        prompt = build_prompt(signal, store.all(), missing)
+        prompt = build_prompt(signal, store.all(), missing, reviewer_note=reviewer_note)
         calls_before = len(llm.call_log)
         try:
             resp = llm.ask_json(prompt, LLMInvestigationResponse, reserve_verify=True)

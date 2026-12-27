@@ -8,3 +8,15 @@ services:
       - ./incidents:/app/incidents:ro
       - ./outputs:/app/outputs
     command: ["incidents/case_01", "--out", "outputs/case_01"]
+
+  ui:
+    build: .
+    image: trace-ai
+    user: "${UID:-1000}:${GID:-1000}"
+    env_file: .env
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ./incidents:/app/incidents:ro
+      - ./outputs:/app/outputs
+    entrypoint: ["streamlit", "run", "ui/app.py", "--server.address=0.0.0.0", "--server.port=8501"]

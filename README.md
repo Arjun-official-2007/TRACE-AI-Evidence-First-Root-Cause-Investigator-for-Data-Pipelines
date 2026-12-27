@@ -30,8 +30,15 @@ signal.json
    ▼
 [5. Verify IDs & Time Order (Python) + Claim Support (LLM)]
    │
+   ▼ (if diagnosed)
+[6. Recommend Minimal Safe Fix + Deterministic Impact (LLM + Python)]
+   │
    ▼
-report.json + report.md + trace.json
+[7. Build & Hash Approval Package (package.json / package.md / package.sha256)]
+   │
+   ▼
+Human Review (CLI `trace_ai.approval` or Streamlit `ui/app.py`): Approve / Reject / Send back
+(Never executes fixes)
 ```
 
 ## Setup
@@ -57,8 +64,30 @@ python -m trace_ai.cli incidents/case_01 --out outputs/case_01
 
 Outputs written to `--out`:
 - `report.json` — structured `Result` JSON
-- `report.md` — human-readable incident report (problem type, severity, root cause, causal chain, confidence, timeline, evidence, hypotheses, missing evidence, downstream impact, rejected causes, and link to `trace.json`)
+- `report.md` — human-readable incident report (problem type, severity, root cause, causal chain, confidence, timeline, evidence, hypotheses, missing evidence, downstream impact, rejected causes, and links to `trace.json` and `package.md`)
 - `trace.json` — masked reasoning trace of every tool call, LLM call, token count, and per-round hypotheses
+- `package.json`, `package.md`, `package.sha256` — tamper-evident approval package (for `diagnosed` incidents)
+
+### Level 2: Streamlit UI, Human Approval, Simulator, and Evaluation
+
+Launch the Streamlit review UI:
+
+```bash
+streamlit run ui/app.py
+```
+
+Record an approval decision from the CLI:
+
+```bash
+python -m trace_ai.approval --out outputs/case_01 --choice approve --reviewer alice --comment "Reviewed"
+```
+
+Generate synthetic incidents and run evaluation:
+
+```bash
+python -m simulator.generate --out eval/cases --answers eval/answers
+python -m eval.run_eval --cases eval/cases --answers eval/answers --out eval/summary.json
+```
 
 ### Run All 3 Cases With the Real Model and Compare Against `tests/expected.json`
 

@@ -161,9 +161,9 @@ def test_repeated_need_more_stops_after_two_extra_rounds(tmp_path: Path) -> None
 
     llm = FakeLLM(_test_settings(), handler)
     result = run_investigation(INCIDENTS / "case_01", tmp_path / "out", _test_settings(), llm=llm)
-    # 1 initial + 2 extra rounds = 3 investigate calls, plus 1 verify call = 4 total
+    # 1 initial + 2 extra rounds = 3 investigate calls, 1 verify call, 1 recommend call = 5 total
     assert investigate_calls == 3
-    assert llm.calls_used == 4
+    assert llm.calls_used == 5
     assert result.diagnosis is not None
 
 
@@ -192,7 +192,7 @@ def test_need_more_stops_when_nothing_new(tmp_path: Path) -> None:
     llm = FakeLLM(_test_settings(), handler)
     run_investigation(INCIDENTS / "case_01", tmp_path / "out", _test_settings(), llm=llm)
     assert investigate_calls == 1
-    assert llm.calls_used == 2
+    assert llm.calls_used == 3
 
 
 def test_alert_with_no_numbers_goes_to_evidence_collection(tmp_path: Path) -> None:
@@ -403,8 +403,8 @@ def test_detection_evidence_added_and_included_in_prompts(tmp_path: Path) -> Non
     assert "deviation_percent=-100.00%" in det_ev.text
     assert "sk-fake-secret1234567890" not in det_ev.text
 
-    # Included in both investigation prompt and verification prompt
-    assert len(llm.prompts) == 2
+    # Included in investigation, verification, and remediation prompts
+    assert len(llm.prompts) == 3
     assert "signal.json + detection" in llm.prompts[0]
     assert "signal.json + detection" in llm.prompts[1]
     assert det_ev.id in llm.prompts[0]

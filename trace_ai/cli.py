@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
+from trace_ai.approval import build_package, write_package
 from trace_ai.config import Settings, load_settings
 from trace_ai.detect import (
     build_detection_evidence,
@@ -17,8 +18,9 @@ from trace_ai.detect import (
 from trace_ai.investigate import collect_evidence, investigate
 from trace_ai.llm import LLM, LLMUnavailable
 from trace_ai.masking import mask
+from trace_ai.recommend import recommend
 from trace_ai.report import build_timeline, write_json, write_markdown, write_trace
-from trace_ai.schemas import Diagnosis, Result
+from trace_ai.schemas import Diagnosis, Remediation, Result
 from trace_ai.tools import (
     EvidenceStore,
     downstream_of,
@@ -33,6 +35,7 @@ def run_investigation(
     out_dir: str | Path,
     settings: Optional[Settings] = None,
     llm: Optional[LLM] = None,
+    reviewer_note: Optional[str] = None,
 ) -> Result:
     """Run the full read-only TRACE AI pipeline for one incident folder."""
     cfg = settings or load_settings()
@@ -101,9 +104,16 @@ def run_investigation(
         folder, [signal.service] + upstream_of(folder, signal.service), signal.time
     )
 
+    remediation: Optional[Remediation] = None
     try:
         raw_diag = investigate(
-            folder, signal, store, client, cfg, trace_steps=trace_steps
+            folder,
+            signal,
+            store,
+            client,
+            cfg,
+            trace_steps=trace_steps,
+            reviewer_note=reviewer_note,
         )
         # Record gaps before verify() computes confidence.
         raw_diag = raw_diag.model_copy(
@@ -131,16 +141,34 @@ def run_investigation(
             }
         )
 
+    if final_diag.status == "diagnosed":
+        remediation = recommend(
+            folder, signal, detection, final_diag, store, client, trace_steps=trace_steps
+        )
+        if remediation is None:
+            trace_steps.append(
+                {
+                    "type": "recommend_none",
+                    "time": datetime.now(timezone.utc).isoformat(),
+                    "reason": "No remediation proposal was produced.",
+                }
+            )
+
     evidence = store.all()
     timeline = build_timeline(evidence)
     result = Result(
         signal=signal,
         detection=detection,
         diagnosis=final_diag,
+        remediation=remediation,
         evidence=evidence,
         timeline=timeline,
         usage=client.usage_summary(),
     )
+
+    if remediation is not None:
+        pkg = build_package(result, remediation)
+        write_package(pkg, out)
 
     write_json(result, out)
     write_markdown(result, out, downstream_impact=downstream)
@@ -155,9 +183,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument("incident_dir", help="Path to incident folder")
     parser.add_argument("--out", default="outputs", help="Output directory for reports")
+    parser.add_argument("--note", default=None, help="Optional reviewer note for re-investigation")
     args = parser.parse_args(argv)
 
-    result = run_investigation(args.incident_dir, args.out)
+    result = run_investigation(args.incident_dir, args.out, reviewer_note=args.note)
     status = result.diagnosis.status if result.diagnosis else "false_alarm"
     domain = result.diagnosis.domain if result.diagnosis else "none"
     confidence = result.diagnosis.confidence if result.diagnosis else "n/a"

@@ -81,6 +81,7 @@ def write_markdown(
         f"- **Severity**: `{det.severity}`",
         f"- **Detection**: {det.reason}",
         "- **Reasoning Trace**: [trace.json](trace.json)",
+        *(["- **Approval Package**: [package.md](package.md)"] if result.remediation is not None else []),
         "",
     ]
 

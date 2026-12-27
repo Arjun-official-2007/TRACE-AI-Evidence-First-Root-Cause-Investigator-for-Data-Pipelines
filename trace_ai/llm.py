@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime, timezone
 from typing import Any, Type, TypeVar
 
@@ -42,10 +43,11 @@ class LLM:
             "calls": list(self.call_log),
         }
 
-    def _provider_order(self) -> list[str]:
-        if self.settings.provider == "groq":
-            return ["groq", "gemini"]
-        return ["gemini", "groq"]
+    def _provider_order(self, prefer: str | None = None) -> list[str]:
+        base = ["groq", "gemini"] if self.settings.provider == "groq" else ["gemini", "groq"]
+        if prefer in {"gemini", "groq"} and prefer != base[0]:
+            return [prefer, base[0]]
+        return base
 
     def _call_gemini(self, prompt: str, schema: Type[T]) -> tuple[str, int, int, int, str]:
         if not self.settings.gemini_api_key:
@@ -58,6 +60,7 @@ class LLM:
             model=self.settings.gemini_model,
             contents=prompt,
             config=types.GenerateContentConfig(
+                temperature=self.settings.temperature,
                 seed=42,
                 response_mime_type="application/json",
                 response_schema=schema,
@@ -135,21 +138,23 @@ class LLM:
         prompt: str,
         schema: Type[T],
         reserve_verify: bool = False,
+        prefer: str | None = None,
     ) -> T:
-        """Call primary provider (with 1 retry on bad JSON), falling back to backup provider."""
+        """Call primary provider (with 1 retry on bad JSON or transient error), falling back to backup."""
         errors: list[str] = []
 
-        for provider in self._provider_order():
+        for provider in self._provider_order(prefer=prefer):
             model_name = (
                 self.settings.gemini_model if provider == "gemini" else self.settings.groq_model
             )
-            # Up to 2 attempts per provider (initial + 1 retry on bad JSON)
-            for attempt in range(2):
+            bad_json_retried = False
+            transient_retried = False
+            while True:
                 if self.remaining_calls(reserve_verify=reserve_verify) <= 0:
                     raise LLMUnavailable("LLM call budget exhausted")
 
                 call_prompt = prompt
-                if attempt == 1:
+                if bad_json_retried:
                     call_prompt = (
                         f"{prompt}\n\nIMPORTANT: Your previous response was not valid JSON "
                         "matching the required schema. Return ONLY valid JSON."
@@ -167,7 +172,16 @@ class LLM:
                 except Exception as exc:
                     self._record_call(provider, model_name, 0, 0, 0, f"error:{type(exc).__name__}")
                     errors.append(f"{provider}: {type(exc).__name__}")
-                    break  # provider failed or rate-limited; try backup provider
+                    msg = str(exc).lower()
+                    is_transient = any(
+                        tok in msg
+                        for tok in ("429", "rate", "limit", "500", "502", "503", "504", "timeout", "server", "unavailable")
+                    )
+                    if is_transient and not transient_retried:
+                        transient_retried = True
+                        time.sleep(2)
+                        continue
+                    break  # provider failed; try backup provider
 
                 try:
                     parsed = schema.model_validate_json(raw_text)
@@ -176,7 +190,9 @@ class LLM:
                 except (ValidationError, json.JSONDecodeError) as exc:
                     self._record_call(provider, model_name, p_tok, c_tok, t_tok, "bad_json")
                     errors.append(f"{provider} bad_json: {type(exc).__name__}")
-                    # Retry once on bad JSON
-                    continue
+                    if not bad_json_retried:
+                        bad_json_retried = True
+                        continue
+                    break
 
         raise LLMUnavailable("; ".join(errors) if errors else "No LLM provider available")

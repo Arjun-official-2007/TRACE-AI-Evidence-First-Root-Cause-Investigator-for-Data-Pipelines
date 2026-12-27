@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY trace_ai/ ./trace_ai/
 COPY incidents/ ./incidents/
+COPY ui/ ./ui/
+COPY simulator/ ./simulator/
 
 RUN useradd --create-home --shell /bin/bash appuser \
     && mkdir -p /app/outputs \
