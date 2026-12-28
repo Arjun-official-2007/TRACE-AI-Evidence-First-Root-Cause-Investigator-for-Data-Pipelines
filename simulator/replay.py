@@ -20,7 +20,7 @@ def replay(
         shutil.rmtree(dst)
     dst.mkdir(parents=True, exist_ok=True)
 
-    for name in ("dependencies.json", "changes.json", "metrics.csv"):
+    for name in ("dependencies.json", "changes.json", "commits.json", "metrics.csv"):
         src_file = src / name
         if src_file.exists():
             shutil.copy2(src_file, dst / name)

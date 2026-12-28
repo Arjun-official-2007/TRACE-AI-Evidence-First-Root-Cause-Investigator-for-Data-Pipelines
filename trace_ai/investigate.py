@@ -16,6 +16,7 @@ from trace_ai.tools import (
     EvidenceStore,
     missing_sources,
     read_changes,
+    read_commits,
     read_logs,
     read_metrics,
     run_tool,
@@ -49,6 +50,11 @@ def collect_evidence(
         (
             "read_changes",
             read_changes,
+            {"folder": folder, "services": services, "end_time": signal.time},
+        ),
+        (
+            "read_commits",
+            read_commits,
             {"folder": folder, "services": services, "end_time": signal.time},
         ),
     ]:
@@ -111,7 +117,7 @@ def build_prompt(
         "Choose the domain of the root cause, not of the place where the symptom appeared.\n"
         f"{DOMAIN_GUIDE}"
         "6. If critical evidence is missing and a read-only tool call could help, set `need_more` "
-        "to {\"tool\": \"read_logs|read_metrics|read_changes\", \"services\": [...], \"keyword\": \"...\"}. Otherwise set `need_more` to null.\n"
+        "to {\"tool\": \"read_logs|read_metrics|read_changes|read_commits\", \"services\": [...], \"keyword\": \"...\"}. Otherwise set `need_more` to null.\n"
         "7. If available evidence is insufficient to establish a root cause, set `inconclusive` to true "
         "and explain what is missing in `missing_evidence`.\n"
         "8. Each Claim must state only what its cited records explicitly say. Do not add details or "

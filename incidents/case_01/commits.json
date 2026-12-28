@@ -1,0 +1,8 @@
+[
+  {
+    "time": "2026-12-23T08:50:00Z",
+    "service": "orders_ingest",
+    "commit_id": "a1b2c3d",
+    "message": "Simulated: rename customer_id to account_id in orders_ingest schema"
+  }
+]

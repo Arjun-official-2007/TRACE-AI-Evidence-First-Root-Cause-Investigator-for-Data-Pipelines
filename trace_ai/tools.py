@@ -241,6 +241,54 @@ def read_changes(
     return items
 
 
+def read_commits(
+    folder: str | Path,
+    services: list[str],
+    end_time: datetime | str,
+) -> list[Evidence]:
+    """Read masked commit records for services up to end_time."""
+    end_dt = _ensure_utc(_parse_iso(end_time) if isinstance(end_time, str) else end_time)
+    commits_path = safe_path(folder, "commits.json")
+    if not commits_path.exists():
+        return []
+
+    service_set = set(services) if services else None
+    try:
+        rows = json.loads(commits_path.read_text(encoding="utf-8").strip() or "[]")
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(rows, list):
+        return []
+    items: list[Evidence] = []
+
+    for idx, row in enumerate(rows, start=1):
+        try:
+            if not isinstance(row, dict) or not row.get("time"):
+                continue
+            row_dt = _parse_iso(str(row["time"]))
+        except (ValueError, TypeError):
+            continue
+
+        row_service = str(row.get("service", ""))
+        if service_set is not None and row_service not in service_set:
+            continue
+        if row_dt > end_dt:
+            continue
+        commit_id = row.get("commit_id", "")
+        msg = row.get("message", "")
+        items.append(
+            Evidence(
+                id="",
+                source=f"commits.json:{idx}",
+                time=row_dt,
+                service=row_service,
+                text=mask(f"[{commit_id}] {msg}"),
+            )
+        )
+    items.sort(key=lambda ev: ev.time)
+    return items
+
+
 def bad_rows(folder: str | Path) -> dict[str, int]:
     """Count skipped malformed rows per telemetry file in folder."""
     counts: dict[str, int] = {}
@@ -263,6 +311,27 @@ def bad_rows(folder: str | Path) -> dict[str, int]:
                     bad += 1
         if bad:
             counts["logs.jsonl"] = bad
+
+    commits_path = safe_path(folder, "commits.json")
+    if commits_path.exists():
+        bad = 0
+        try:
+            rows = json.loads(commits_path.read_text(encoding="utf-8").strip() or "[]")
+            if not isinstance(rows, list):
+                bad = 1
+            else:
+                for row in rows:
+                    try:
+                        if not isinstance(row, dict) or not row.get("time"):
+                            bad += 1
+                            continue
+                        _parse_iso(str(row["time"]))
+                    except (ValueError, TypeError):
+                        bad += 1
+        except json.JSONDecodeError:
+            bad = 1
+        if bad:
+            counts["commits.json"] = bad
 
     metrics_path = safe_path(folder, "metrics.csv")
     if metrics_path.exists():
@@ -372,6 +441,7 @@ ALLOWED_TOOLS: dict[str, Callable[..., list[Evidence]]] = {
     "read_logs": read_logs,
     "read_metrics": read_metrics,
     "read_changes": read_changes,
+    "read_commits": read_commits,
 }
 
 

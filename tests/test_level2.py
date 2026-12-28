@@ -347,3 +347,35 @@ def test_disproof_checks_fails_and_unknown_id_dropped() -> None:
     assert out.status == "inconclusive"
     assert out.confidence == "low"
     assert out.checks == [good_fail]
+
+
+def test_read_commits_reads_masks_and_missing(tmp_path: Path) -> None:
+    from trace_ai.tools import bad_rows, read_commits
+
+    assert read_commits(tmp_path, ["svc"], "2026-03-01T12:00:00Z") == []
+
+    (tmp_path / "commits.json").write_text(
+        json.dumps(
+            [
+                {
+                    "time": "2026-03-01T10:00:00Z",
+                    "service": "svc",
+                    "commit_id": "abc123",
+                    "message": "Fix token sk-1234567890abcdef1234567890",
+                },
+                {"time": "bad-time", "service": "svc", "commit_id": "bad", "message": "skip"},
+                {
+                    "time": "2026-03-01T13:00:00Z",
+                    "service": "svc",
+                    "commit_id": "future",
+                    "message": "after end_time",
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+    items = read_commits(tmp_path, ["svc"], "2026-03-01T12:00:00Z")
+    assert len(items) == 1
+    assert items[0].source == "commits.json:1"
+    assert "sk-" not in items[0].text
+    assert bad_rows(tmp_path).get("commits.json") == 1
