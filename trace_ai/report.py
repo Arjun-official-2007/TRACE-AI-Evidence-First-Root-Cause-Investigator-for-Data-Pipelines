@@ -114,6 +114,15 @@ def write_markdown(
             lines.append("No verified causal chain established.")
         lines.append("")
 
+        lines.append("## What would disprove this")
+        if diag.checks:
+            for chk in diag.checks:
+                ids = ", ".join(chk.evidence_ids) if chk.evidence_ids else "none"
+                lines.append(f"- [{chk.result}] {chk.condition} *(Evidence: {ids})*")
+        else:
+            lines.append("No disproof checks recorded.")
+        lines.append("")
+
         lines.append("## Hypotheses")
         if diag.hypotheses:
             for hyp in diag.hypotheses:

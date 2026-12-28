@@ -298,3 +298,52 @@ def test_build_dot_colours_and_escaping(monkeypatch: pytest.MonkeyPatch) -> None
     assert '"svc_c" [style=filled, fillcolor="orange"];' in dot
     assert '"svc\\\\a" -> "svc\\"b";' in dot
     assert '"svc\\"b" -> "svc_c";' in dot
+
+
+def test_disproof_checks_fails_and_unknown_id_dropped() -> None:
+    from trace_ai.schemas import Claim, Diagnosis, DisproofCheck, Evidence, Signal
+    from trace_ai.tools import EvidenceStore
+    from trace_ai.verify import valid_checks, verify
+
+    store = EvidenceStore()
+    store.add(
+        Evidence(
+            id="E-001",
+            source="logs.jsonl:1",
+            time="2026-03-01T10:00:00Z",
+            service="transform",
+            text="Error: missing col",
+        )
+    )
+
+    bad = DisproofCheck(condition="Unknown ID", result="holds", evidence_ids=["E-999"])
+    no_id = DisproofCheck(condition="No ID", result="holds", evidence_ids=[])
+    good_fail = DisproofCheck(condition="Row count > 0", result="fails", evidence_ids=["E-001"])
+    kept = valid_checks([bad, no_id, good_fail], store)
+    assert kept == [good_fail]
+
+    def handler(prompt: str, schema: Type[BaseModel], idx: int) -> BaseModel:
+        return LLMVerificationResponse(
+            supported=True,
+            reason="Supported",
+            checks=[bad, good_fail],
+        )
+
+    llm = FakeLLM(_test_settings(), handler)
+    diag = Diagnosis(
+        status="diagnosed",
+        domain="schema_contract",
+        root_cause="Column missing",
+        causal_chain=[Claim(text="Transform failed", evidence_ids=["E-001"])],
+    )
+    sig = Signal(
+        time="2026-03-01T10:05:00Z",
+        service="transform",
+        metric="error_rate",
+        value=10.0,
+        baseline=1.0,
+    )
+    out = verify(diag, sig, store, llm)
+    assert out.status == "inconclusive"
+    assert out.confidence == "low"
+    assert out.checks == [good_fail]

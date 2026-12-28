@@ -72,6 +72,14 @@ class Claim(BaseModel):
     evidence_ids: list[str] = Field(default_factory=list)
 
 
+class DisproofCheck(BaseModel):
+    """A falsifiable condition that must hold if the root cause is right."""
+
+    condition: str
+    result: Literal["holds", "fails", "unknown"]
+    evidence_ids: list[str] = Field(default_factory=list)
+
+
 class Diagnosis(BaseModel):
     """Structured root-cause diagnosis."""
 
@@ -83,6 +91,7 @@ class Diagnosis(BaseModel):
     missing_evidence: list[str] = Field(default_factory=list)
     confidence: ConfidenceLevel = "low"
     confidence_reason: str = ""
+    checks: list[DisproofCheck] = Field(default_factory=list)
 
 
 class ToolRequest(BaseModel):
@@ -112,6 +121,7 @@ class LLMVerificationResponse(BaseModel):
     unsupported_claims: list[str] = Field(default_factory=list)
     contradictions: list[str] = Field(default_factory=list)
     reason: str = ""
+    checks: list[DisproofCheck] = Field(default_factory=list)
 
 
 class Action(BaseModel):
