@@ -1,0 +1,214 @@
+{
+  "steps": [
+    {
+      "type": "detection",
+      "time": "2026-12-28T08:36:58.956018+00:00",
+      "is_incident": true,
+      "severity": "critical",
+      "deviation_percent": -100.0,
+      "reason": "Anomaly detected vs same-time history: value=0.0, mean=9994.74, z=84.82, deviation=-100.0%, downstream_count=2."
+    },
+    {
+      "type": "detection_evidence",
+      "time": "2026-12-28T08:36:58.958005+00:00",
+      "source": "signal.json + detection",
+      "returned_ids": [
+        "E-001"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:36:58.978926+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "cobalt_orders_transform",
+          "cobalt_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-002",
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-006"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:36:58.982902+00:00",
+      "tool": "read_metrics",
+      "args": {
+        "services": [
+          "cobalt_orders_transform",
+          "cobalt_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-007",
+        "E-008",
+        "E-009",
+        "E-010",
+        "E-011",
+        "E-012"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:36:58.984902+00:00",
+      "tool": "read_changes",
+      "args": {
+        "services": [
+          "cobalt_orders_transform",
+          "cobalt_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": []
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:36:58.986901+00:00",
+      "tool": "read_commits",
+      "args": {
+        "services": [
+          "cobalt_orders_transform",
+          "cobalt_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": []
+    },
+    {
+      "type": "llm_investigate",
+      "round": 1,
+      "time": "2026-12-28T08:37:03.837911+00:00",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "tokens": 2408,
+      "hypotheses": [
+        {
+          "statement": "The external API api.cobalt-orders.internal rate-limited the ingest service with HTTP 429, leading to zero rows processed by the transform job.",
+          "status": "supported",
+          "supporting_ids": [
+            "E-004",
+            "E-006",
+            "E-012"
+          ],
+          "contradicting_ids": []
+        },
+        {
+          "statement": "An internal code bug in cobalt_orders_transform caused rows_processed to drop to 0 independently of the upstream API.",
+          "status": "rejected",
+          "supporting_ids": [],
+          "contradicting_ids": [
+            "E-006"
+          ]
+        }
+      ],
+      "need_more": null
+    },
+    {
+      "type": "llm_verify",
+      "time": "2026-12-28T08:37:05.290678+00:00",
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "preferred_provider": "groq",
+      "tokens": 1870,
+      "supported": true,
+      "unsupported_claims": [],
+      "contradictions": [],
+      "reason": ""
+    },
+    {
+      "type": "recommend",
+      "time": "2026-12-28T08:37:09.234697+00:00",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "tokens": 1329,
+      "action_count": 1,
+      "has_change_record": false
+    }
+  ],
+  "usage": {
+    "total_calls": 7,
+    "max_calls": 10,
+    "prompt_tokens": 4216,
+    "completion_tokens": 1391,
+    "total_tokens": 5607,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T08:36:59.688179+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T08:37:01.906225+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T08:37:03.837911+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1958,
+        "completion_tokens": 450,
+        "total_tokens": 2408,
+        "status": "ok"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-28T08:37:05.290678+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1189,
+        "completion_tokens": 681,
+        "total_tokens": 1870,
+        "status": "ok"
+      },
+      {
+        "call_index": 5,
+        "time": "2026-12-28T08:37:05.527773+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 6,
+        "time": "2026-12-28T08:37:07.737684+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 7,
+        "time": "2026-12-28T08:37:09.232697+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1069,
+        "completion_tokens": 260,
+        "total_tokens": 1329,
+        "status": "ok"
+      }
+    ]
+  }
+}

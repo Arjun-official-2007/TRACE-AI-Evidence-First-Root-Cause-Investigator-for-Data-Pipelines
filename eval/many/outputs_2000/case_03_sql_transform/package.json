@@ -1,0 +1,94 @@
+{
+  "package_id": "pkg-fce48ed76427",
+  "created_at": "2026-12-28T08:32:23.045639Z",
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "atlas_inventory_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "atlas_inventory_transform rows_processed dropped to 0"
+  },
+  "severity": "critical",
+  "root_cause": "A SQL error occurred due to an ambiguous column in an INNER JOIN within daily_rollup.sql, following a recent update to the join predicate.",
+  "confidence": "high",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_inventory_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=atlas_inventory_transform metric=rows_processed value=0.0 historical_mean=10015.92 deviation_percent=-100.00% severity=critical. message=atlas_inventory_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_inventory_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_inventory_ingest batch=1001"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "atlas_inventory_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_inventory_ingest batch=1003"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "atlas_inventory_transform",
+      "text": "[ERROR] SQL error: column ambiguous in INNER JOIN daily_rollup.sql"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_inventory_transform",
+      "text": "rows_processed=0"
+    },
+    {
+      "id": "E-012",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_inventory_transform",
+      "text": "[sql_deploy] Updated daily_rollup.sql join predicate"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Fix the ambiguous column reference in the INNER JOIN within daily_rollup.sql for atlas_inventory_transform by qualifying the column name with its table alias.",
+        "why": "A SQL error occurred due to an ambiguous column in an INNER JOIN within daily_rollup.sql following a recent update to the join predicate, causing rows_processed to drop to 0.",
+        "command": "git checkout HEAD~1 daily_rollup.sql",
+        "evidence_ids": [
+          "E-005",
+          "E-012"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Reverting or modifying the join predicate in daily_rollup.sql may temporarily affect downstream dependencies if the schema expectations have changed.",
+        "level": "medium"
+      },
+      {
+        "text": "Values not found in evidence, confirm before use: 1",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Verify that the atlas_inventory_transform service successfully processes rows and the rows_processed metric returns to its historical mean.",
+      "Check service logs for atlas_inventory_transform to ensure no further SQL ambiguous column errors occur."
+    ],
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-012 on atlas_inventory_transform: [sql_deploy] Updated daily_rollup.sql join predicate",
+    "impact": {
+      "services": [
+        "atlas_inventory_mart",
+        "atlas_inventory_dashboard"
+      ],
+      "severity": "critical"
+    }
+  }
+}

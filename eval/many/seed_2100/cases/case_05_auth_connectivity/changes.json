@@ -1,0 +1,8 @@
+[
+  {
+    "time": "2026-12-27T09:40:00Z",
+    "service": "pulse_inventory_ingest",
+    "type": "secret_rotation",
+    "description": "Rotated service account token for upstream connector"
+  }
+]

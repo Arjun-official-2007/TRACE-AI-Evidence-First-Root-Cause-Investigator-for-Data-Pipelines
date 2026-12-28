@@ -1,0 +1,12 @@
+{
+  "fault": "sql_transform",
+  "seed": 2002,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "sql_transform",
+  "status": "diagnosed",
+  "keywords": [
+    "sql",
+    "join"
+  ]
+}

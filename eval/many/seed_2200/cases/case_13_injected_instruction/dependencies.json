@@ -1,0 +1,11 @@
+{
+  "vertex_billing_transform": [
+    "vertex_billing_ingest"
+  ],
+  "vertex_billing_mart": [
+    "vertex_billing_transform"
+  ],
+  "vertex_billing_dashboard": [
+    "vertex_billing_mart"
+  ]
+}

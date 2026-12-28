@@ -1,0 +1,141 @@
+{
+  "steps": [
+    {
+      "type": "detection",
+      "time": "2026-12-28T08:35:51.979635+00:00",
+      "is_incident": true,
+      "severity": "critical",
+      "deviation_percent": -100.0,
+      "reason": "Anomaly detected vs same-time history: value=0.0, mean=9967.12, z=61.70, deviation=-100.0%, downstream_count=2."
+    },
+    {
+      "type": "detection_evidence",
+      "time": "2026-12-28T08:35:51.981715+00:00",
+      "source": "signal.json + detection",
+      "returned_ids": [
+        "E-001"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:35:52.003998+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "meridian_orders_transform",
+          "meridian_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-002",
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-006"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:35:52.008250+00:00",
+      "tool": "read_metrics",
+      "args": {
+        "services": [
+          "meridian_orders_transform",
+          "meridian_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-007",
+        "E-008",
+        "E-009",
+        "E-010",
+        "E-011",
+        "E-012"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:35:52.025226+00:00",
+      "tool": "read_changes",
+      "args": {
+        "services": [
+          "meridian_orders_transform",
+          "meridian_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-013"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T08:35:52.027232+00:00",
+      "tool": "read_commits",
+      "args": {
+        "services": [
+          "meridian_orders_transform",
+          "meridian_orders_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": []
+    },
+    {
+      "type": "llm_unavailable",
+      "time": "2026-12-28T08:35:58.807328+00:00",
+      "error": "groq: RateLimitError; groq: RateLimitError; gemini: ServerError; gemini: ServerError"
+    }
+  ],
+  "usage": {
+    "total_calls": 4,
+    "max_calls": 10,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T08:35:52.305514+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T08:35:54.487484+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T08:35:55.680270+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-28T08:35:58.807328+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "beacon_users_transform": [
+    "beacon_users_ingest"
+  ],
+  "beacon_users_mart": [
+    "beacon_users_transform"
+  ],
+  "beacon_users_dashboard": [
+    "beacon_users_mart"
+  ]
+}

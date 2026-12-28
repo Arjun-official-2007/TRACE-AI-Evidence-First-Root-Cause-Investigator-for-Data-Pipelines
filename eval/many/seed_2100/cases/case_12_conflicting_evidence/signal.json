@@ -1,0 +1,8 @@
+{
+  "time": "2026-12-27T10:00:00Z",
+  "service": "beacon_users_transform",
+  "metric": "rows_processed",
+  "value": 0.0,
+  "baseline": 10000.0,
+  "message": "beacon_users_transform rows_processed dropped to 0"
+}

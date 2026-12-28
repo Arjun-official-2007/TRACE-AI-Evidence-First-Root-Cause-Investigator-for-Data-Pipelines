@@ -1,0 +1,339 @@
+{
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "atlas_events_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "atlas_events_transform rows_processed dropped to 0"
+  },
+  "detection": {
+    "is_incident": true,
+    "severity": "critical",
+    "deviation_percent": -100.0,
+    "reason": "Anomaly detected vs same-time history: value=0.0, mean=10121.11, z=121.89, deviation=-100.0%, downstream_count=2."
+  },
+  "diagnosis": {
+    "status": "diagnosed",
+    "domain": "schema_contract",
+    "root_cause": "The schema migration renamed column \"account_id\" to \"customer_uid\", causing the transform job to raise a KeyError and process zero rows.",
+    "causal_chain": [
+      {
+        "text": "Schema migration renamed column 'account_id' to 'customer_uid'.",
+        "evidence_ids": [
+          "E-012"
+        ]
+      },
+      {
+        "text": "atlas_events_transform raised KeyError: expected column 'account_id' not found in upstream payload.",
+        "evidence_ids": [
+          "E-005"
+        ]
+      },
+      {
+        "text": "rows_processed metric for atlas_events_transform recorded as 0.",
+        "evidence_ids": [
+          "E-011"
+        ]
+      },
+      {
+        "text": "Alert triggered indicating rows_processed dropped to 0.",
+        "evidence_ids": [
+          "E-001"
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "statement": "The recent schema migration that renamed 'account_id' to 'customer_uid' caused the KeyError in atlas_events_transform, leading to zero rows processed.",
+        "status": "supported",
+        "supporting_ids": [
+          "E-012",
+          "E-005",
+          "E-011",
+          "E-001"
+        ],
+        "contradicting_ids": []
+      },
+      {
+        "statement": "The zero rows_processed was caused by an upstream payload missing the 'account_id' column unrelated to the schema change.",
+        "status": "unknown",
+        "supporting_ids": [
+          "E-005",
+          "E-011"
+        ],
+        "contradicting_ids": [
+          "E-012"
+        ]
+      }
+    ],
+    "missing_evidence": [
+      "Upstream payload schema after rename",
+      "Ingest job logs showing column usage"
+    ],
+    "confidence": "medium",
+    "confidence_reason": "Medium confidence (2/4): evidence from 2+ files, cited change or upstream service.",
+    "checks": [
+      {
+        "condition": "The schema migration occurred prior to the transformation error.",
+        "result": "holds",
+        "evidence_ids": [
+          "E-005",
+          "E-012"
+        ]
+      },
+      {
+        "condition": "The transformation job dropped rows processed to zero after raising the KeyError.",
+        "result": "holds",
+        "evidence_ids": [
+          "E-001",
+          "E-005",
+          "E-011"
+        ]
+      }
+    ]
+  },
+  "remediation": {
+    "actions": [
+      {
+        "text": "Update the atlas_events_transform job configuration to reference the new column name 'customer_uid' instead of 'account_id' when extracting data from the upstream payload.",
+        "why": "The recent schema migration renamed 'account_id' to 'customer_uid', causing a KeyError in the transform job which now processes zero rows.",
+        "command": "In the atlas_events_transform service, modify the column mapping or query to use 'customer_uid' in place of 'account_id', then redeploy the job.",
+        "evidence_ids": [
+          "E-012",
+          "E-005"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "If other downstream components still expect the 'account_id' field, changing the transform job may cause data mismatches.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Confirm that the atlas_events_transform logs no longer show KeyError for missing 'account_id'.",
+      "Verify that the rows_processed metric for atlas_events_transform returns to a value near its historical mean.",
+      "Check that the alert for rows_processed dropping to 0 is cleared."
+    ],
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-012 on atlas_events_ingest: [schema_migration] Renamed column account_id to customer_uid",
+    "impact": {
+      "services": [
+        "atlas_events_mart",
+        "atlas_events_dashboard"
+      ],
+      "severity": "critical"
+    }
+  },
+  "evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=atlas_events_transform metric=rows_processed value=0.0 historical_mean=10121.11 deviation_percent=-100.00% severity=critical. message=atlas_events_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_events_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_events_ingest batch=1001"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-27T09:45:00Z",
+      "service": "atlas_events_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_events_ingest batch=1002"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "atlas_events_transform",
+      "text": "[INFO] Heartbeat ok for atlas_events_transform batch=1003"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "atlas_events_transform",
+      "text": "[ERROR] KeyError: expected column 'account_id' not found in upstream payload"
+    },
+    {
+      "id": "E-006",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10090.69"
+    },
+    {
+      "id": "E-007",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10270.27"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10055.91"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10041.34"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10147.32"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=0"
+    },
+    {
+      "id": "E-012",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_events_ingest",
+      "text": "[schema_migration] Renamed column account_id to customer_uid"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "E-006",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10090.69"
+    },
+    {
+      "id": "E-007",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10270.27"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10055.91"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10041.34"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=10147.32"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_events_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_events_ingest batch=1001"
+    },
+    {
+      "id": "E-012",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_events_ingest",
+      "text": "[schema_migration] Renamed column account_id to customer_uid"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-27T09:45:00Z",
+      "service": "atlas_events_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_events_ingest batch=1002"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "atlas_events_transform",
+      "text": "[INFO] Heartbeat ok for atlas_events_transform batch=1003"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "atlas_events_transform",
+      "text": "[ERROR] KeyError: expected column 'account_id' not found in upstream payload"
+    },
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=atlas_events_transform metric=rows_processed value=0.0 historical_mean=10121.11 deviation_percent=-100.00% severity=critical. message=atlas_events_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_events_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "usage": {
+    "total_calls": 3,
+    "max_calls": 10,
+    "prompt_tokens": 4903,
+    "completion_tokens": 2313,
+    "total_tokens": 7216,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T08:31:04.801568+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 2542,
+        "completion_tokens": 1360,
+        "total_tokens": 3902,
+        "status": "ok"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T08:31:06.758150+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 857,
+        "completion_tokens": 201,
+        "total_tokens": 1058,
+        "status": "ok"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T08:31:09.214723+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1504,
+        "completion_tokens": 752,
+        "total_tokens": 2256,
+        "status": "ok"
+      }
+    ]
+  }
+}

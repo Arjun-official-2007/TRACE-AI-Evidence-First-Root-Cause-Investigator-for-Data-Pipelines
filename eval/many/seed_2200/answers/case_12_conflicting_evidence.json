@@ -1,0 +1,9 @@
+{
+  "fault": "conflicting_evidence",
+  "seed": 2211,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "unknown",
+  "status": "inconclusive",
+  "keywords": []
+}

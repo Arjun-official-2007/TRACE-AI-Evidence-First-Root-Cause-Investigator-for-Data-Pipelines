@@ -1,0 +1,8 @@
+{
+  "time": "2026-12-23T09:15:00Z",
+  "service": "orders_transform",
+  "metric": "rows_processed",
+  "value": 0,
+  "baseline": 12000,
+  "message": "orders_transform failed: missing column user_id"
+}

@@ -1,0 +1,11 @@
+{
+  "orbit_users_transform": [
+    "orbit_users_ingest"
+  ],
+  "orbit_users_mart": [
+    "orbit_users_transform"
+  ],
+  "orbit_users_dashboard": [
+    "orbit_users_mart"
+  ]
+}

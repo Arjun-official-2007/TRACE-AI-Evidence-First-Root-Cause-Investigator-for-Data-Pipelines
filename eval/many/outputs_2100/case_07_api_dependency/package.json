@@ -1,0 +1,76 @@
+{
+  "package_id": "pkg-1b2c88bc4ca5",
+  "created_at": "2026-12-28T08:53:55.343662Z",
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "cobalt_ledger_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "cobalt_ledger_transform rows_processed dropped to 0"
+  },
+  "severity": "critical",
+  "root_cause": "The external upstream API api.cobalt-ledger.internal returned HTTP 429 Too Many Requests, causing the ingest service to produce 0 rows and the transform job to drop rows_processed to 0.",
+  "confidence": "high",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "cobalt_ledger_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=cobalt_ledger_transform metric=rows_processed value=0.0 historical_mean=9970.09 deviation_percent=-100.00% severity=critical. message=cobalt_ledger_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "cobalt_ledger_ingest",
+      "text": "[ERROR] HTTP 429 Too Many Requests from api.cobalt-ledger.internal"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:6",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "cobalt_ledger_transform",
+      "text": "[ERROR] Upstream ingest produced 0 rows due to external API rate limit"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "cobalt_ledger_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Coordinate with the owner of api.cobalt-ledger.internal or adjust the request rate for cobalt_ledger_ingest to mitigate HTTP 429 Too Many Requests.",
+        "why": "The cobalt_ledger_ingest service is encountering rate limits from the external upstream API api.cobalt-ledger.internal, causing the ingest to produce 0 rows.",
+        "command": null,
+        "evidence_ids": [
+          "E-003",
+          "E-005"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Adjusting rate limits or request frequency on the upstream API might require coordination with external teams.",
+        "level": "low"
+      }
+    ],
+    "validation": [
+      "Verify that cobalt_ledger_ingest successfully receives non-error responses from api.cobalt-ledger.internal.",
+      "Confirm that cobalt_ledger_transform rows_processed returns to normal historical mean levels."
+    ],
+    "rollback": "No safe rollback known",
+    "impact": {
+      "services": [
+        "cobalt_ledger_mart",
+        "cobalt_ledger_dashboard"
+      ],
+      "severity": "critical"
+    }
+  }
+}

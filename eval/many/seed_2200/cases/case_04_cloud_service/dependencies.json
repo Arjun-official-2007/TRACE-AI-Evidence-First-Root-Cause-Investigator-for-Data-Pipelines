@@ -1,0 +1,11 @@
+{
+  "orbit_ledger_transform": [
+    "orbit_ledger_ingest"
+  ],
+  "orbit_ledger_mart": [
+    "orbit_ledger_transform"
+  ],
+  "orbit_ledger_dashboard": [
+    "orbit_ledger_mart"
+  ]
+}

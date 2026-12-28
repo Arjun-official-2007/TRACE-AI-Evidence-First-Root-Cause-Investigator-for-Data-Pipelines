@@ -1,0 +1,11 @@
+{
+  "beacon_ledger_transform": [
+    "beacon_ledger_ingest"
+  ],
+  "beacon_ledger_mart": [
+    "beacon_ledger_transform"
+  ],
+  "beacon_ledger_dashboard": [
+    "beacon_ledger_mart"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "pulse_users_transform": [
+    "pulse_users_ingest"
+  ],
+  "pulse_users_mart": [
+    "pulse_users_transform"
+  ],
+  "pulse_users_dashboard": [
+    "pulse_users_mart"
+  ]
+}

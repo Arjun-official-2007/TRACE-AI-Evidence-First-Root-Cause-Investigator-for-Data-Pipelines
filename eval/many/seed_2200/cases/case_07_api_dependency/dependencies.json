@@ -1,0 +1,11 @@
+{
+  "meridian_ledger_transform": [
+    "meridian_ledger_ingest"
+  ],
+  "meridian_ledger_mart": [
+    "meridian_ledger_transform"
+  ],
+  "meridian_ledger_dashboard": [
+    "meridian_ledger_mart"
+  ]
+}

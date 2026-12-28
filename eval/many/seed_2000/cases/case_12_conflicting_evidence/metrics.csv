@@ -1,0 +1,11 @@
+time,service,metric,value
+2026-12-22T10:00:00Z,vertex_sessions_transform,rows_processed,9877.72
+2026-12-23T10:00:00Z,vertex_sessions_transform,rows_processed,9733.67
+2026-12-24T10:00:00Z,vertex_sessions_transform,rows_processed,9915.64
+2026-12-25T10:00:00Z,vertex_sessions_transform,rows_processed,9875.85
+2026-12-26T10:00:00Z,vertex_sessions_transform,rows_processed,9829.82
+2026-12-27T10:00:00Z,vertex_sessions_transform,rows_processed,0
+2026-12-27T09:35:00Z,vertex_sessions_mart,cpu_percent,40.0
+2026-12-27T09:40:00Z,vertex_sessions_mart,cpu_percent,26.5
+2026-12-27T09:45:00Z,vertex_sessions_mart,cpu_percent,46.5
+2026-12-27T09:50:00Z,vertex_sessions_mart,cpu_percent,37.7

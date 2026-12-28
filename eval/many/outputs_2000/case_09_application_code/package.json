@@ -1,0 +1,78 @@
+{
+  "package_id": "pkg-57ade49f2895",
+  "created_at": "2026-12-28T08:39:44.148426Z",
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "pulse_inventory_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "pulse_inventory_transform rows_processed dropped to 0"
+  },
+  "severity": "critical",
+  "root_cause": "A ZeroDivisionError exception occurred in worker_parser.py line 142 following a code release, causing rows processed to drop to 0.",
+  "confidence": "medium",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "pulse_inventory_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=pulse_inventory_transform metric=rows_processed value=0.0 historical_mean=10047.52 deviation_percent=-100.00% severity=critical. message=pulse_inventory_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "pulse_inventory_transform",
+      "text": "[ERROR] ZeroDivisionError in worker_parser.py line 142"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "pulse_inventory_transform",
+      "text": "rows_processed=0"
+    },
+    {
+      "id": "E-011",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "pulse_inventory_transform",
+      "text": "[code_release] Deployed v2.4.1 worker parser"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Rollback the code release for pulse_inventory_transform from version v2.4.1 to the previous stable version to resolve the ZeroDivisionError in worker_parser.py line 142.",
+        "why": "A ZeroDivisionError occurred in worker_parser.py line 142 immediately following the deployment of v2.4.1, causing rows_processed to drop to 0.",
+        "command": "git revert or redeploy previous version for pulse_inventory_transform",
+        "evidence_ids": [
+          "E-001",
+          "E-004",
+          "E-010",
+          "E-011"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Rolling back the deployment may temporarily revert other changes included in v2.4.1.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Verify that the ZeroDivisionError stops appearing in the logs for pulse_inventory_transform.",
+      "Confirm that the rows_processed metric for pulse_inventory_transform returns to historical levels."
+    ],
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-011 on pulse_inventory_transform: [code_release] Deployed v2.4.1 worker parser",
+    "impact": {
+      "services": [
+        "pulse_inventory_mart",
+        "pulse_inventory_dashboard"
+      ],
+      "severity": "critical"
+    }
+  }
+}

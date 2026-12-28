@@ -1,0 +1,11 @@
+{
+  "cobalt_sessions_transform": [
+    "cobalt_sessions_ingest"
+  ],
+  "cobalt_sessions_mart": [
+    "cobalt_sessions_transform"
+  ],
+  "cobalt_sessions_dashboard": [
+    "cobalt_sessions_mart"
+  ]
+}

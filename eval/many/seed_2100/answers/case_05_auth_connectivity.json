@@ -1,0 +1,13 @@
+{
+  "fault": "auth_connectivity",
+  "seed": 2104,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "auth_connectivity",
+  "status": "diagnosed",
+  "keywords": [
+    "401",
+    "token",
+    "unauthorized"
+  ]
+}

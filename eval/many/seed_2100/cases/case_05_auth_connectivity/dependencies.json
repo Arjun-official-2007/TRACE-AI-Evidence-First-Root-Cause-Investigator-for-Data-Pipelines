@@ -1,0 +1,11 @@
+{
+  "pulse_inventory_transform": [
+    "pulse_inventory_ingest"
+  ],
+  "pulse_inventory_mart": [
+    "pulse_inventory_transform"
+  ],
+  "pulse_inventory_dashboard": [
+    "pulse_inventory_mart"
+  ]
+}

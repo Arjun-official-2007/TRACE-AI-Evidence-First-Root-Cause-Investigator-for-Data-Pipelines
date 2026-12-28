@@ -1,0 +1,13 @@
+{
+  "fault": "cloud_service",
+  "seed": 2003,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "cloud_service",
+  "status": "diagnosed",
+  "keywords": [
+    "503",
+    "quota",
+    "storage"
+  ]
+}

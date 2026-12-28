@@ -1,0 +1,11 @@
+{
+  "beacon_orders_transform": [
+    "beacon_orders_ingest"
+  ],
+  "beacon_orders_mart": [
+    "beacon_orders_transform"
+  ],
+  "beacon_orders_dashboard": [
+    "beacon_orders_mart"
+  ]
+}

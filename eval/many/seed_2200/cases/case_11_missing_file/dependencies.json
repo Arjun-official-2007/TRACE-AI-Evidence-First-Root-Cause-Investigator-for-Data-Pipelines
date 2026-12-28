@@ -1,0 +1,11 @@
+{
+  "nova_events_transform": [
+    "nova_events_ingest"
+  ],
+  "nova_events_mart": [
+    "nova_events_transform"
+  ],
+  "nova_events_dashboard": [
+    "nova_events_mart"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "fault": "sudden_spike",
+  "seed": 2013,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "api_dependency",
+  "status": "diagnosed",
+  "keywords": [
+    "500",
+    "api"
+  ]
+}

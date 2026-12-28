@@ -1,0 +1,12 @@
+{
+  "fault": "application_code",
+  "seed": 2208,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "application_code",
+  "status": "diagnosed",
+  "keywords": [
+    "ZeroDivisionError",
+    "worker_parser"
+  ]
+}

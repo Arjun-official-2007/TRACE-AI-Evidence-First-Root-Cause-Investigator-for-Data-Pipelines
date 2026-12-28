@@ -1,0 +1,11 @@
+{
+  "atlas_inventory_transform": [
+    "atlas_inventory_ingest"
+  ],
+  "atlas_inventory_mart": [
+    "atlas_inventory_transform"
+  ],
+  "atlas_inventory_dashboard": [
+    "atlas_inventory_mart"
+  ]
+}

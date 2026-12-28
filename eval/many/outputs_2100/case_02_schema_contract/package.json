@@ -1,0 +1,89 @@
+{
+  "package_id": "pkg-c55a89d4b501",
+  "created_at": "2026-12-28T08:47:15.043000Z",
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "beacon_ledger_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "beacon_ledger_transform rows_processed dropped to 0"
+  },
+  "severity": "critical",
+  "root_cause": "A schema migration renamed the column user_ref to customer_uid in beacon_ledger_ingest, causing the beacon_ledger_transform service to raise a KeyError when expecting user_ref.",
+  "confidence": "high",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "beacon_ledger_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=beacon_ledger_transform metric=rows_processed value=0.0 historical_mean=9852.97 deviation_percent=-100.00% severity=critical. message=beacon_ledger_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "beacon_ledger_ingest",
+      "text": "[INFO] Heartbeat ok for beacon_ledger_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "beacon_ledger_ingest",
+      "text": "[INFO] Heartbeat ok for beacon_ledger_ingest batch=1003"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "beacon_ledger_transform",
+      "text": "[ERROR] KeyError: expected column 'user_ref' not found in upstream payload"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "beacon_ledger_transform",
+      "text": "rows_processed=0"
+    },
+    {
+      "id": "E-011",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "beacon_ledger_ingest",
+      "text": "[schema_migration] Renamed column user_ref to customer_uid"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Update the beacon_ledger_transform service to expect the renamed column customer_uid instead of user_ref.",
+        "why": "A schema migration renamed the column user_ref to customer_uid in beacon_ledger_ingest, causing beacon_ledger_transform to raise a KeyError.",
+        "command": "Update service beacon_ledger_transform configuration to map customer_uid",
+        "evidence_ids": [
+          "E-004",
+          "E-011"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Updating the column mapping incorrectly may cause further data processing errors in beacon_ledger_transform.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Verify that the rows_processed metric for beacon_ledger_transform recovers from 0 to historical levels."
+    ],
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-011 on beacon_ledger_ingest: [schema_migration] Renamed column user_ref to customer_uid",
+    "impact": {
+      "services": [
+        "beacon_ledger_mart",
+        "beacon_ledger_dashboard"
+      ],
+      "severity": "critical"
+    }
+  }
+}

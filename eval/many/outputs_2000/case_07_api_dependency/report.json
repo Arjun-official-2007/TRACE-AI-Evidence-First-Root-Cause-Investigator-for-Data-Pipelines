@@ -1,0 +1,370 @@
+{
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "cobalt_orders_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "cobalt_orders_transform rows_processed dropped to 0"
+  },
+  "detection": {
+    "is_incident": true,
+    "severity": "critical",
+    "deviation_percent": -100.0,
+    "reason": "Anomaly detected vs same-time history: value=0.0, mean=9994.74, z=84.82, deviation=-100.0%, downstream_count=2."
+  },
+  "diagnosis": {
+    "status": "diagnosed",
+    "domain": "api_dependency",
+    "root_cause": "The external upstream API api.cobalt-orders.internal returned HTTP 429 Too Many Requests, causing upstream ingest to produce 0 rows and cobalt_orders_transform rows_processed to drop to 0.",
+    "causal_chain": [
+      {
+        "text": "cobalt_orders_ingest received HTTP 429 Too Many Requests from api.cobalt-orders.internal.",
+        "evidence_ids": [
+          "E-004"
+        ]
+      },
+      {
+        "text": "Upstream ingest produced 0 rows due to external API rate limit.",
+        "evidence_ids": [
+          "E-006"
+        ]
+      },
+      {
+        "text": "cobalt_orders_transform rows_processed dropped to 0.",
+        "evidence_ids": [
+          "E-001",
+          "E-012"
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "statement": "The external API api.cobalt-orders.internal rate-limited the ingest service with HTTP 429, leading to zero rows processed by the transform job.",
+        "status": "supported",
+        "supporting_ids": [
+          "E-004",
+          "E-006",
+          "E-012"
+        ],
+        "contradicting_ids": []
+      },
+      {
+        "statement": "An internal code bug in cobalt_orders_transform caused rows_processed to drop to 0 independently of the upstream API.",
+        "status": "rejected",
+        "supporting_ids": [],
+        "contradicting_ids": [
+          "E-006"
+        ]
+      }
+    ],
+    "missing_evidence": [],
+    "confidence": "high",
+    "confidence_reason": "High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.",
+    "checks": [
+      {
+        "condition": "E-004 timestamp precedes E-006 timestamp, indicating the 429 error occurred before the upstream ingest produced 0 rows",
+        "result": "holds",
+        "evidence_ids": [
+          "E-004",
+          "E-006"
+        ]
+      },
+      {
+        "condition": "Rows_processed metric dropped to 0 after upstream ingest produced 0 rows, linking the two events",
+        "result": "holds",
+        "evidence_ids": [
+          "E-001",
+          "E-006"
+        ]
+      },
+      {
+        "condition": "No evidence of other internal errors that could explain the zero rows besides the API rate limit",
+        "result": "unknown",
+        "evidence_ids": []
+      }
+    ]
+  },
+  "remediation": {
+    "actions": [
+      {
+        "text": "Check the external upstream API rate limit status for api.cobalt-orders.internal and coordinate with the upstream provider to resolve the HTTP 429 Too Many Requests error affecting cobalt_orders_ingest.",
+        "why": "The external upstream API returned HTTP 429, causing ingest and transform services to produce 0 rows.",
+        "command": "Check logs for cobalt_orders_ingest and verify rate limit quotas on api.cobalt-orders.internal",
+        "evidence_ids": [
+          "E-004",
+          "E-006"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Waiting for upstream rate limit resolution may leave downstream dashboards without data temporarily.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Verify that cobalt_orders_ingest no longer logs HTTP 429 Too Many Requests errors.",
+      "Confirm that cobalt_orders_transform rows_processed returns to historical levels."
+    ],
+    "rollback": "No safe rollback known",
+    "impact": {
+      "services": [
+        "cobalt_orders_mart",
+        "cobalt_orders_dashboard"
+      ],
+      "severity": "critical"
+    }
+  },
+  "evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=cobalt_orders_transform metric=rows_processed value=0.0 historical_mean=9994.74 deviation_percent=-100.00% severity=critical. message=cobalt_orders_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "cobalt_orders_ingest",
+      "text": "[INFO] Heartbeat ok for cobalt_orders_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "[INFO] Heartbeat ok for cobalt_orders_transform batch=1001"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "cobalt_orders_ingest",
+      "text": "[ERROR] HTTP 429 Too Many Requests from api.cobalt-orders.internal"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "[INFO] Heartbeat ok for cobalt_orders_transform batch=1003"
+    },
+    {
+      "id": "E-006",
+      "source": "logs.jsonl:6",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "[ERROR] Upstream ingest produced 0 rows due to external API rate limit"
+    },
+    {
+      "id": "E-007",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=10091.66"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=10090.73"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=10088.17"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=9828.31"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=9874.81"
+    },
+    {
+      "id": "E-012",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "E-007",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=10091.66"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=10090.73"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=10088.17"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=9828.31"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=9874.81"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "cobalt_orders_ingest",
+      "text": "[INFO] Heartbeat ok for cobalt_orders_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "[INFO] Heartbeat ok for cobalt_orders_transform batch=1001"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "cobalt_orders_ingest",
+      "text": "[ERROR] HTTP 429 Too Many Requests from api.cobalt-orders.internal"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "[INFO] Heartbeat ok for cobalt_orders_transform batch=1003"
+    },
+    {
+      "id": "E-006",
+      "source": "logs.jsonl:6",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "[ERROR] Upstream ingest produced 0 rows due to external API rate limit"
+    },
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=cobalt_orders_transform metric=rows_processed value=0.0 historical_mean=9994.74 deviation_percent=-100.00% severity=critical. message=cobalt_orders_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-012",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "cobalt_orders_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "usage": {
+    "total_calls": 7,
+    "max_calls": 10,
+    "prompt_tokens": 4216,
+    "completion_tokens": 1391,
+    "total_tokens": 5607,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T08:36:59.688179+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T08:37:01.906225+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T08:37:03.837911+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1958,
+        "completion_tokens": 450,
+        "total_tokens": 2408,
+        "status": "ok"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-28T08:37:05.290678+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1189,
+        "completion_tokens": 681,
+        "total_tokens": 1870,
+        "status": "ok"
+      },
+      {
+        "call_index": 5,
+        "time": "2026-12-28T08:37:05.527773+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 6,
+        "time": "2026-12-28T08:37:07.737684+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 7,
+        "time": "2026-12-28T08:37:09.232697+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1069,
+        "completion_tokens": 260,
+        "total_tokens": 1329,
+        "status": "ok"
+      }
+    ]
+  }
+}

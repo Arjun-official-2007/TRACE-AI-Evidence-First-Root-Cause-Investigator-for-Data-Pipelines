@@ -1,0 +1,374 @@
+{
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "orbit_ledger_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "orbit_ledger_transform rows_processed dropped to 0"
+  },
+  "detection": {
+    "is_incident": true,
+    "severity": "critical",
+    "deviation_percent": -100.0,
+    "reason": "Anomaly detected vs same-time history: value=0.0, mean=10050.99, z=72.31, deviation=-100.0%, downstream_count=2."
+  },
+  "diagnosis": {
+    "status": "diagnosed",
+    "domain": "sql_transform",
+    "root_cause": "A SQL error caused by an ambiguous column in an INNER JOIN within daily_rollup.sql led to transformation failure and zero rows processed.",
+    "causal_chain": [
+      {
+        "text": "Updated daily_rollup.sql join predicate was deployed for orbit_ledger_transform.",
+        "evidence_ids": [
+          "E-012"
+        ]
+      },
+      {
+        "text": "A SQL error occurred due to an ambiguous column in INNER JOIN daily_rollup.sql.",
+        "evidence_ids": [
+          "E-005"
+        ]
+      },
+      {
+        "text": "orbit_ledger_transform rows_processed dropped to 0.",
+        "evidence_ids": [
+          "E-001",
+          "E-011"
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "statement": "An ambiguous column in the updated daily_rollup.sql join predicate caused a SQL error, preventing rows from being processed.",
+        "status": "supported",
+        "supporting_ids": [
+          "E-005",
+          "E-012"
+        ],
+        "contradicting_ids": []
+      },
+      {
+        "statement": "Upstream service orbit_ledger_ingest failed to provide data, causing orbit_ledger_transform to process zero rows.",
+        "status": "rejected",
+        "supporting_ids": [],
+        "contradicting_ids": [
+          "E-002",
+          "E-003",
+          "E-005"
+        ]
+      }
+    ],
+    "missing_evidence": [],
+    "confidence": "high",
+    "confidence_reason": "High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.",
+    "checks": [
+      {
+        "condition": "The deployment of the updated daily_rollup.sql occurred before the SQL error timestamp.",
+        "result": "holds",
+        "evidence_ids": [
+          "E-012",
+          "E-005"
+        ]
+      },
+      {
+        "condition": "The SQL error caused rows_processed to drop to zero.",
+        "result": "unknown",
+        "evidence_ids": [
+          "E-005",
+          "E-001",
+          "E-011"
+        ]
+      },
+      {
+        "condition": "No other service reported errors at the time of the incident.",
+        "result": "holds",
+        "evidence_ids": [
+          "E-002",
+          "E-003"
+        ]
+      }
+    ]
+  },
+  "remediation": {
+    "actions": [
+      {
+        "text": "Review and fix the ambiguous column reference in the daily_rollup.sql join predicate for orbit_ledger_transform.",
+        "why": "A recent update to daily_rollup.sql introduced an ambiguous column in an INNER JOIN, causing transformation failure and zero rows processed.",
+        "command": "git diff daily_rollup.sql",
+        "evidence_ids": [
+          "E-005",
+          "E-012"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Incorrectly qualifying the column name may result in syntax errors or persistent transformation failures.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Verify that the orbit_ledger_transform service successfully processes rows without SQL errors."
+    ],
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-012 on orbit_ledger_transform: [sql_deploy] Updated daily_rollup.sql join predicate",
+    "impact": {
+      "services": [
+        "orbit_ledger_mart",
+        "orbit_ledger_dashboard"
+      ],
+      "severity": "critical"
+    }
+  },
+  "evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=orbit_ledger_transform metric=rows_processed value=0.0 historical_mean=10050.99 deviation_percent=-100.00% severity=critical. message=orbit_ledger_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "orbit_ledger_ingest",
+      "text": "[INFO] Heartbeat ok for orbit_ledger_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-27T09:45:00Z",
+      "service": "orbit_ledger_ingest",
+      "text": "[INFO] Heartbeat ok for orbit_ledger_ingest batch=1002"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "[INFO] Heartbeat ok for orbit_ledger_transform batch=1003"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "[ERROR] SQL error: column ambiguous in INNER JOIN daily_rollup.sql"
+    },
+    {
+      "id": "E-006",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=9884.51"
+    },
+    {
+      "id": "E-007",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=10015.28"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=10283.39"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=10116.98"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=9954.79"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=0"
+    },
+    {
+      "id": "E-012",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "[sql_deploy] Updated daily_rollup.sql join predicate"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "E-006",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=9884.51"
+    },
+    {
+      "id": "E-007",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=10015.28"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=10283.39"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=10116.98"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=9954.79"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "orbit_ledger_ingest",
+      "text": "[INFO] Heartbeat ok for orbit_ledger_ingest batch=1000"
+    },
+    {
+      "id": "E-012",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "[sql_deploy] Updated daily_rollup.sql join predicate"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-27T09:45:00Z",
+      "service": "orbit_ledger_ingest",
+      "text": "[INFO] Heartbeat ok for orbit_ledger_ingest batch=1002"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "[INFO] Heartbeat ok for orbit_ledger_transform batch=1003"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "[ERROR] SQL error: column ambiguous in INNER JOIN daily_rollup.sql"
+    },
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=orbit_ledger_transform metric=rows_processed value=0.0 historical_mean=10050.99 deviation_percent=-100.00% severity=critical. message=orbit_ledger_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_ledger_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "usage": {
+    "total_calls": 7,
+    "max_calls": 10,
+    "prompt_tokens": 4480,
+    "completion_tokens": 1483,
+    "total_tokens": 5963,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T08:48:15.536860+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T08:48:18.005056+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T08:48:19.925288+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1936,
+        "completion_tokens": 388,
+        "total_tokens": 2324,
+        "status": "ok"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-28T08:48:40.598471+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1323,
+        "completion_tokens": 888,
+        "total_tokens": 2211,
+        "status": "ok"
+      },
+      {
+        "call_index": 5,
+        "time": "2026-12-28T08:48:40.788985+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 6,
+        "time": "2026-12-28T08:48:42.981698+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 7,
+        "time": "2026-12-28T08:48:44.297427+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1221,
+        "completion_tokens": 207,
+        "total_tokens": 1428,
+        "status": "ok"
+      }
+    ]
+  }
+}

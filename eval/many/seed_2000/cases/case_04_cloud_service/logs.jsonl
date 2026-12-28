@@ -1,0 +1,6 @@
+{"time": "2026-12-27T09:35:00Z", "service": "nova_ledger_ingest", "level": "INFO", "message": "Heartbeat ok for nova_ledger_ingest batch=1000"}
+{"time": "2026-12-27T09:40:00Z", "service": "nova_ledger_transform", "level": "INFO", "message": "Heartbeat ok for nova_ledger_transform batch=1001"}
+{"time": "2026-12-27T09:45:00Z", "service": "nova_ledger_transform", "level": "INFO", "message": "Heartbeat ok for nova_ledger_transform batch=1002"}
+{"time": "2026-12-27T09:50:00Z", "service": "nova_ledger_ingest", "level": "ERROR", "message": "Cloud storage PutObject failed: 503 SlowDown quota exceeded"}
+{"time": "2026-12-27T09:50:00Z", "service": "nova_ledger_ingest", "level": "INFO", "message": "Heartbeat ok for nova_ledger_ingest batch=1003"}
+{"time": "2026-12-27T09:57:00Z", "service": "nova_ledger_transform", "level": "ERROR", "message": "Failed to read input partition from cloud bucket"}

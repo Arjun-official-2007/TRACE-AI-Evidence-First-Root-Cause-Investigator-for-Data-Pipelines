@@ -1,0 +1,11 @@
+{
+  "cobalt_inventory_transform": [
+    "cobalt_inventory_ingest"
+  ],
+  "cobalt_inventory_mart": [
+    "cobalt_inventory_transform"
+  ],
+  "cobalt_inventory_dashboard": [
+    "cobalt_inventory_mart"
+  ]
+}

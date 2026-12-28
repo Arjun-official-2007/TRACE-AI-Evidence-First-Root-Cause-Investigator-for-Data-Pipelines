@@ -1,0 +1,11 @@
+{
+  "nova_billing_transform": [
+    "nova_billing_ingest"
+  ],
+  "nova_billing_mart": [
+    "nova_billing_transform"
+  ],
+  "nova_billing_dashboard": [
+    "nova_billing_mart"
+  ]
+}

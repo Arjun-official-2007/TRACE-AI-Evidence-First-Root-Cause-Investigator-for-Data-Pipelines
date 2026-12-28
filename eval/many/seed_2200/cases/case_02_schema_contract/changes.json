@@ -1,0 +1,8 @@
+[
+  {
+    "time": "2026-12-27T09:40:00Z",
+    "service": "pulse_users_ingest",
+    "type": "schema_migration",
+    "description": "Renamed column user_ref to member_id"
+  }
+]

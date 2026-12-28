@@ -1,0 +1,394 @@
+{
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "atlas_sessions_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "atlas_sessions_transform rows_processed dropped to 0"
+  },
+  "detection": {
+    "is_incident": true,
+    "severity": "critical",
+    "deviation_percent": -100.0,
+    "reason": "Anomaly detected vs same-time history: value=0.0, mean=9946.27, z=63.11, deviation=-100.0%, downstream_count=2."
+  },
+  "diagnosis": {
+    "status": "diagnosed",
+    "domain": "auth_connectivity",
+    "root_cause": "The upstream connector token was rotated, causing an expired OAuth token error (401 Unauthorized) during ingestion, which prevented data from being ingested and led to 0 rows processed in the transform job.",
+    "causal_chain": [
+      {
+        "text": "The service account token for the upstream connector was rotated.",
+        "evidence_ids": [
+          "E-012"
+        ]
+      },
+      {
+        "text": "atlas_sessions_ingest encountered an expired OAuth token resulting in a 401 Unauthorized error.",
+        "evidence_ids": [
+          "E-004"
+        ]
+      },
+      {
+        "text": "atlas_sessions_transform rows_processed dropped to 0.",
+        "evidence_ids": [
+          "E-001",
+          "E-011"
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "statement": "The upstream token rotation caused authentication failure during ingestion, stopping the data flow to the transform service.",
+        "status": "supported",
+        "supporting_ids": [
+          "E-004",
+          "E-012"
+        ],
+        "contradicting_ids": []
+      },
+      {
+        "statement": "The drop in rows processed is caused by a code bug in the transform service.",
+        "status": "rejected",
+        "supporting_ids": [],
+        "contradicting_ids": [
+          "E-003",
+          "E-005",
+          "E-004",
+          "E-012"
+        ]
+      }
+    ],
+    "missing_evidence": [],
+    "confidence": "high",
+    "confidence_reason": "High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.",
+    "checks": [
+      {
+        "condition": "The service account token rotation preceded the 401 Unauthorized ingestion error.",
+        "result": "holds",
+        "evidence_ids": [
+          "E-012",
+          "E-004"
+        ]
+      },
+      {
+        "condition": "The 401 Unauthorized error occurred on the atlas_sessions_ingest service.",
+        "result": "holds",
+        "evidence_ids": [
+          "E-004"
+        ]
+      },
+      {
+        "condition": "The drop to 0 rows processed occurred on the atlas_sessions_transform service.",
+        "result": "holds",
+        "evidence_ids": [
+          "E-001",
+          "E-011"
+        ]
+      }
+    ]
+  },
+  "remediation": {
+    "actions": [
+      {
+        "text": "Update the service account token configuration in atlas_sessions_ingest to match the newly rotated upstream connector token.",
+        "why": "The upstream connector token was rotated, causing an expired OAuth token error (401 Unauthorized) during ingestion.",
+        "command": "Update service account token configuration for atlas_sessions_ingest",
+        "evidence_ids": [
+          "E-004",
+          "E-012"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Updating the token incorrectly could cause continued 401 Unauthorized errors during ingestion.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Verify that atlas_sessions_ingest logs no longer report 401 Unauthorized errors.",
+      "Verify that rows_processed for atlas_sessions_transform returns to historical levels."
+    ],
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-012 on atlas_sessions_ingest: [secret_rotation] Rotated service account token for upstream connector",
+    "impact": {
+      "services": [
+        "atlas_sessions_mart",
+        "atlas_sessions_dashboard"
+      ],
+      "severity": "critical"
+    }
+  },
+  "evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=atlas_sessions_transform metric=rows_processed value=0.0 historical_mean=9946.27 deviation_percent=-100.00% severity=critical. message=atlas_sessions_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "atlas_sessions_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_sessions_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "[INFO] Heartbeat ok for atlas_sessions_transform batch=1001"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "atlas_sessions_ingest",
+      "text": "[ERROR] 401 Unauthorized: expired OAuth token"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "[INFO] Heartbeat ok for atlas_sessions_transform batch=1003"
+    },
+    {
+      "id": "E-006",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=9762.65"
+    },
+    {
+      "id": "E-007",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=10194.63"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=10015.72"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=9792.72"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=9965.64"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=0"
+    },
+    {
+      "id": "E-012",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_sessions_ingest",
+      "text": "[secret_rotation] Rotated service account token for upstream connector"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "E-006",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=9762.65"
+    },
+    {
+      "id": "E-007",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=10194.63"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=10015.72"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=9792.72"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=9965.64"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "atlas_sessions_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_sessions_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "[INFO] Heartbeat ok for atlas_sessions_transform batch=1001"
+    },
+    {
+      "id": "E-012",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_sessions_ingest",
+      "text": "[secret_rotation] Rotated service account token for upstream connector"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "atlas_sessions_ingest",
+      "text": "[ERROR] 401 Unauthorized: expired OAuth token"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "[INFO] Heartbeat ok for atlas_sessions_transform batch=1003"
+    },
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=atlas_sessions_transform metric=rows_processed value=0.0 historical_mean=9946.27 deviation_percent=-100.00% severity=critical. message=atlas_sessions_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "usage": {
+    "total_calls": 9,
+    "max_calls": 10,
+    "prompt_tokens": 4162,
+    "completion_tokens": 907,
+    "total_tokens": 5069,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T08:34:37.658227+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T08:34:39.864154+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T08:34:41.774749+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1930,
+        "completion_tokens": 430,
+        "total_tokens": 2360,
+        "status": "ok"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-28T08:34:42.373521+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 5,
+        "time": "2026-12-28T08:34:45.033849+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 6,
+        "time": "2026-12-28T08:34:46.852309+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1008,
+        "completion_tokens": 248,
+        "total_tokens": 1256,
+        "status": "ok"
+      },
+      {
+        "call_index": 7,
+        "time": "2026-12-28T08:34:47.852563+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 8,
+        "time": "2026-12-28T08:34:50.394430+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 9,
+        "time": "2026-12-28T08:34:51.855454+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1224,
+        "completion_tokens": 229,
+        "total_tokens": 1453,
+        "status": "ok"
+      }
+    ]
+  }
+}

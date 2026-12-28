@@ -1,0 +1,5 @@
+{"time": "2026-12-27T09:35:00Z", "service": "pulse_inventory_ingest", "level": "INFO", "message": "Heartbeat ok for pulse_inventory_ingest batch=1000"}
+{"time": "2026-12-27T09:40:00Z", "service": "pulse_inventory_ingest", "level": "INFO", "message": "Heartbeat ok for pulse_inventory_ingest batch=1001"}
+{"time": "2026-12-27T09:45:00Z", "service": "pulse_inventory_mart", "level": "INFO", "message": "Heartbeat ok for pulse_inventory_mart batch=1002"}
+{"time": "2026-12-27T09:50:00Z", "service": "pulse_inventory_mart", "level": "INFO", "message": "Heartbeat ok for pulse_inventory_mart batch=1003"}
+{"time": "2026-12-27T09:57:00Z", "service": "pulse_inventory_transform", "level": "ERROR", "message": "Invalid config MAX_BATCH_SIZE=0; skipping batch"}

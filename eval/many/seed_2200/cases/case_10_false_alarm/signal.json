@@ -1,0 +1,8 @@
+{
+  "time": "2026-12-27T10:00:00Z",
+  "service": "nova_ledger_transform",
+  "metric": "rows_processed",
+  "value": 9920.0,
+  "baseline": 10000.0,
+  "message": "nova_ledger_transform rows_processed=9920 (minor fluctuation)"
+}

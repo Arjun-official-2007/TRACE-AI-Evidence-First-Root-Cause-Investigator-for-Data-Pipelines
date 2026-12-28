@@ -1,0 +1,11 @@
+{
+  "orbit_events_transform": [
+    "orbit_events_ingest"
+  ],
+  "orbit_events_mart": [
+    "orbit_events_transform"
+  ],
+  "orbit_events_dashboard": [
+    "orbit_events_mart"
+  ]
+}

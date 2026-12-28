@@ -1,0 +1,12 @@
+{
+  "fault": "data_quality",
+  "seed": 2107,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "data_quality",
+  "status": "diagnosed",
+  "keywords": [
+    "null",
+    "quarantine"
+  ]
+}

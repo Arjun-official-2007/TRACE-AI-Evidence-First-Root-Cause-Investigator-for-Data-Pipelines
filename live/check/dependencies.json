@@ -1,0 +1,6 @@
+{
+  "orders_ingest": [],
+  "orders_transform": ["orders_ingest"],
+  "warehouse_loader": ["orders_transform"],
+  "bi_dashboard": ["warehouse_loader"]
+}

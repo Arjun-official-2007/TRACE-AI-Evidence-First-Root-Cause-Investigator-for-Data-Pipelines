@@ -1,0 +1,11 @@
+{
+  "nova_ledger_transform": [
+    "nova_ledger_ingest"
+  ],
+  "nova_ledger_mart": [
+    "nova_ledger_transform"
+  ],
+  "nova_ledger_dashboard": [
+    "nova_ledger_mart"
+  ]
+}

@@ -1,0 +1,293 @@
+{
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "vertex_sessions_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "vertex_sessions_transform rows_processed dropped to 0"
+  },
+  "detection": {
+    "is_incident": true,
+    "severity": "critical",
+    "deviation_percent": -100.0,
+    "reason": "Anomaly detected vs same-time history: value=0.0, mean=9846.54, z=157.17, deviation=-100.0%, downstream_count=2."
+  },
+  "diagnosis": {
+    "status": "inconclusive",
+    "domain": "unknown",
+    "root_cause": "The root cause of the vertex_sessions_transform service processing 0 rows is unknown, as logs indicate an unknown cause.",
+    "causal_chain": [
+      {
+        "text": "Upstream completed 10000 rows successfully.",
+        "evidence_ids": [
+          "E-005"
+        ]
+      },
+      {
+        "text": "vertex_sessions_transform processed 0 rows with an unknown cause.",
+        "evidence_ids": [
+          "E-007",
+          "E-013"
+        ]
+      },
+      {
+        "text": "An alert was triggered because vertex_sessions_transform rows_processed dropped to 0.",
+        "evidence_ids": [
+          "E-001"
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "statement": "An upstream or internal failure occurred causing the transform job to process 0 rows due to an unknown cause.",
+        "status": "supported",
+        "supporting_ids": [
+          "E-007",
+          "E-013"
+        ],
+        "contradicting_ids": []
+      },
+      {
+        "statement": "The ingestion service failed to provide data to the transform service.",
+        "status": "rejected",
+        "supporting_ids": [],
+        "contradicting_ids": [
+          "E-005"
+        ]
+      }
+    ],
+    "missing_evidence": [
+      "Detailed error logs or stack traces explaining the unknown cause in vertex_sessions_transform."
+    ],
+    "confidence": "low",
+    "confidence_reason": "Low confidence: investigation was inconclusive or lacked causal claims.",
+    "checks": []
+  },
+  "remediation": null,
+  "evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=vertex_sessions_transform metric=rows_processed value=0.0 historical_mean=9846.54 deviation_percent=-100.00% severity=critical. message=vertex_sessions_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "vertex_sessions_ingest",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "vertex_sessions_ingest",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_ingest batch=1001"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-27T09:45:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_transform batch=1002"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "vertex_sessions_ingest",
+      "text": "[INFO] Upstream completed 10000 rows successfully"
+    },
+    {
+      "id": "E-006",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_transform batch=1003"
+    },
+    {
+      "id": "E-007",
+      "source": "logs.jsonl:6",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "[ERROR] Processed 0 rows; unknown cause"
+    },
+    {
+      "id": "E-008",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9877.72"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9733.67"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9915.64"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9875.85"
+    },
+    {
+      "id": "E-012",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9829.82"
+    },
+    {
+      "id": "E-013",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "E-008",
+      "source": "metrics.csv:2",
+      "time": "2026-12-22T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9877.72"
+    },
+    {
+      "id": "E-009",
+      "source": "metrics.csv:3",
+      "time": "2026-12-23T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9733.67"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:4",
+      "time": "2026-12-24T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9915.64"
+    },
+    {
+      "id": "E-011",
+      "source": "metrics.csv:5",
+      "time": "2026-12-25T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9875.85"
+    },
+    {
+      "id": "E-012",
+      "source": "metrics.csv:6",
+      "time": "2026-12-26T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=9829.82"
+    },
+    {
+      "id": "E-002",
+      "source": "logs.jsonl:1",
+      "time": "2026-12-27T09:35:00Z",
+      "service": "vertex_sessions_ingest",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_ingest batch=1000"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:2",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "vertex_sessions_ingest",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_ingest batch=1001"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-27T09:45:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_transform batch=1002"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "vertex_sessions_ingest",
+      "text": "[INFO] Upstream completed 10000 rows successfully"
+    },
+    {
+      "id": "E-006",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "[INFO] Heartbeat ok for vertex_sessions_transform batch=1003"
+    },
+    {
+      "id": "E-007",
+      "source": "logs.jsonl:6",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "[ERROR] Processed 0 rows; unknown cause"
+    },
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=vertex_sessions_transform metric=rows_processed value=0.0 historical_mean=9846.54 deviation_percent=-100.00% severity=critical. message=vertex_sessions_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-013",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "vertex_sessions_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "usage": {
+    "total_calls": 3,
+    "max_calls": 10,
+    "prompt_tokens": 2024,
+    "completion_tokens": 404,
+    "total_tokens": 2428,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T08:42:50.864238+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T08:42:53.135191+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T08:42:59.249722+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 2024,
+        "completion_tokens": 404,
+        "total_tokens": 2428,
+        "status": "ok"
+      }
+    ]
+  }
+}

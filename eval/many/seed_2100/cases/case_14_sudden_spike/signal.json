@@ -1,0 +1,8 @@
+{
+  "time": "2026-12-27T10:00:00Z",
+  "service": "atlas_events_transform",
+  "metric": "error_rate",
+  "value": 85.0,
+  "baseline": 1.0,
+  "message": "atlas_events_transform error_rate spiked to 85%"
+}

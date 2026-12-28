@@ -1,0 +1,11 @@
+{
+  "atlas_ledger_transform": [
+    "atlas_ledger_ingest"
+  ],
+  "atlas_ledger_mart": [
+    "atlas_ledger_transform"
+  ],
+  "atlas_ledger_dashboard": [
+    "atlas_ledger_mart"
+  ]
+}

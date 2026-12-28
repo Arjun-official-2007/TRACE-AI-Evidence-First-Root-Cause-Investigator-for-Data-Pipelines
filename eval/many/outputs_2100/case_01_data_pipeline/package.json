@@ -1,0 +1,75 @@
+{
+  "package_id": "pkg-702dfa0a29e8",
+  "created_at": "2026-12-28T08:46:00.701169Z",
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "orbit_users_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "orbit_users_transform rows_processed dropped to 0"
+  },
+  "severity": "critical",
+  "root_cause": "The DAG scheduler missed the trigger window for the upstream job, causing the upstream partition not to be scheduled and resulting in zero rows processed.",
+  "confidence": "high",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_users_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=orbit_users_transform metric=rows_processed value=0.0 historical_mean=10020.47 deviation_percent=-100.00% severity=critical. message=orbit_users_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "orbit_users_ingest",
+      "text": "[ERROR] DAG scheduler missed trigger window; upstream job never ran"
+    },
+    {
+      "id": "E-006",
+      "source": "logs.jsonl:6",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "orbit_users_transform",
+      "text": "[ERROR] Upstream partition not scheduled"
+    },
+    {
+      "id": "E-012",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_users_transform",
+      "text": "rows_processed=0"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Manually trigger the DAG scheduler for the orbit_users_ingest service to process the missed upstream partition.",
+        "why": "The DAG scheduler missed the trigger window for the upstream job causing the upstream partition not to be scheduled and resulting in zero rows processed.",
+        "command": "airflow dags trigger orbit_users_ingest",
+        "evidence_ids": [
+          "E-005",
+          "E-006"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Manually triggering the ingest DAG out of sequence might cause downstream concurrency overlap if not monitored.",
+        "level": "low"
+      }
+    ],
+    "validation": [
+      "Confirm that the rows_processed metric for orbit_users_transform recovers from 0 to its historical mean."
+    ],
+    "rollback": "No safe rollback known",
+    "impact": {
+      "services": [
+        "orbit_users_mart",
+        "orbit_users_dashboard"
+      ],
+      "severity": "critical"
+    }
+  }
+}
