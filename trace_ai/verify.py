@@ -268,6 +268,23 @@ def verify(
     confidence, conf_reason = _compute_confidence(
         diagnosis, support_resp, store=store, signal_service=signal.service
     )
+    cited = {eid for c in diagnosis.causal_chain for eid in c.evidence_ids}
+    has_change = any(
+        (ev := store.get(eid)) is not None and ev.source.startswith("changes.json")
+        for eid in cited
+    )
+    logs_gone = any(
+        m.startswith("Missing data: logs.jsonl") for m in diagnosis.missing_evidence
+    )
+    if logs_gone and not has_change:
+        return diagnosis.model_copy(
+            update={
+                "status": "inconclusive",
+                "confidence": "low",
+                "root_cause": "Unconfirmed: " + diagnosis.root_cause,
+                "confidence_reason": "Evidence is too weak to confirm a root cause.",
+            }
+        )
     return diagnosis.model_copy(
         update={
             "status": "diagnosed",

@@ -1,0 +1,97 @@
+{
+  "package_id": "pkg-4c7ee7ed8969",
+  "created_at": "2026-12-28T02:55:47.312068Z",
+  "signal": {
+    "time": "2026-12-23T14:30:00Z",
+    "service": "crm_sync",
+    "metric": "rows_ingested",
+    "value": 180.0,
+    "baseline": 5000.0,
+    "message": "crm_sync row count dropped sharply"
+  },
+  "severity": "high",
+  "root_cause": "Increased worker_concurrency caused a request rate spike that triggered partner API rate limiting, resulting in only 180 rows being ingested",
+  "confidence": "medium",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-23T14:30:00Z",
+      "service": "crm_sync",
+      "text": "Alert detected at time=2026-12-23T14:30:00+00:00 service=crm_sync metric=rows_ingested value=180.0 historical_mean=5025.00 deviation_percent=-96.42% severity=high. message=crm_sync row count dropped sharply"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-23T14:20:00Z",
+      "service": "partner_api_gateway",
+      "text": "[WARN] Request rate spiked to 960 req/min after concurrency config change"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-23T14:22:10Z",
+      "service": "partner_api_gateway",
+      "text": "[ERROR] Partner API returned HTTP 429 Too Many Requests (Retry-After: 300s)"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-23T14:25:00Z",
+      "service": "crm_sync",
+      "text": "[ERROR] Upstream partner_api_gateway failed with HTTP 429; aborting remaining pages"
+    },
+    {
+      "id": "E-006",
+      "source": "logs.jsonl:6",
+      "time": "2026-12-23T14:28:00Z",
+      "service": "crm_sync",
+      "text": "[WARN] Partial batch committed: only 180 rows ingested"
+    },
+    {
+      "id": "E-014",
+      "source": "changes.json:2",
+      "time": "2026-12-23T14:17:00Z",
+      "service": "partner_api_gateway",
+      "text": "[config_change] Increased worker_concurrency from 2 to 20 for backfill"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Revert worker_concurrency for partner_api_gateway back to 2 (original value) to stop request rate spike.",
+        "why": "The increased concurrency (20) caused request rate to jump to 960 req/min, triggering partner API rate limiting (429) and resulting in only 180 rows ingested.",
+        "command": "Update the partner_api_gateway configuration (e.g., in config.yaml) setting worker_concurrency: 2 and redeploy/reload the service.",
+        "evidence_ids": [
+          "E-014"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Backfill may take longer to complete due to lower concurrency.",
+        "level": "low"
+      },
+      {
+        "text": "If concurrency is set too low, the system might not keep up with data volume, potentially causing backlog.",
+        "level": "medium"
+      },
+      {
+        "text": "Values not found in evidence, confirm before use: 5, 10, 500",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Confirm that request rate reported by partner_api_gateway drops below 500 req/min within 5 minutes after config change.",
+      "Verify that no HTTP 429 errors appear in partner_api_gateway logs for the next hour.",
+      "Check that crm_sync rows_ingested metric returns to within 10% of historical mean (≈5000 rows) for the next backfill run."
+    ],
+    "rollback": "Re-apply the previous configuration setting worker_concurrency: 20 for partner_api_gateway if the reduced concurrency causes unacceptable processing delays.",
+    "impact": {
+      "services": [
+        "analytics_rollup"
+      ],
+      "severity": "high"
+    }
+  }
+}

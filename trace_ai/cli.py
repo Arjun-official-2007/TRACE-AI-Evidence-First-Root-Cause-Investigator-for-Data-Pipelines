@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Sequence
@@ -42,6 +43,14 @@ def run_investigation(
     client = llm or LLM(cfg)
     folder = Path(incident_dir)
     out = Path(out_dir)
+
+    old = [out / n for n in ("package.json", "package.md", "package.sha256")]
+    if any(p.exists() for p in old):
+        keep = out / f"old_{time.time_ns()}"
+        keep.mkdir(parents=True, exist_ok=True)
+        for p in old:
+            if p.exists():
+                p.rename(keep / p.name)
 
     trace_steps: list[dict[str, Any]] = []
 
@@ -143,7 +152,14 @@ def run_investigation(
 
     if final_diag.status == "diagnosed":
         remediation = recommend(
-            folder, signal, detection, final_diag, store, client, trace_steps=trace_steps
+            folder,
+            signal,
+            detection,
+            final_diag,
+            store,
+            client,
+            trace_steps=trace_steps,
+            reviewer_note=reviewer_note,
         )
         if remediation is None:
             trace_steps.append(

@@ -2,7 +2,7 @@
   "steps": [
     {
       "type": "detection",
-      "time": "2026-12-24T16:09:30.822945+00:00",
+      "time": "2026-12-28T02:55:48.679621+00:00",
       "is_incident": false,
       "severity": "none",
       "deviation_percent": 0.24,
@@ -11,7 +11,7 @@
   ],
   "usage": {
     "total_calls": 0,
-    "max_calls": 8,
+    "max_calls": 10,
     "prompt_tokens": 0,
     "completion_tokens": 0,
     "total_tokens": 0,

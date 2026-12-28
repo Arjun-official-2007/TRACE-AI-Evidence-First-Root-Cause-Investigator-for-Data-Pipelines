@@ -73,7 +73,7 @@ Outputs written to `--out`:
 Launch the Streamlit review UI:
 
 ```bash
-streamlit run ui/app.py
+python -m streamlit run ui/app.py
 ```
 
 Record an approval decision from the CLI:

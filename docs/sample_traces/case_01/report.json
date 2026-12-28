@@ -15,81 +15,116 @@
   },
   "diagnosis": {
     "status": "diagnosed",
-    "domain": "data_pipeline",
-    "root_cause": "Schema migration v42 renamed column user_id to customer_id in raw_orders, so orders_transform could not find user_id.",
+    "domain": "schema_contract",
+    "root_cause": "Schema migration v42 renamed column user_id to customer_id in raw_orders, causing orders_transform to reference a missing column.",
     "causal_chain": [
       {
-        "text": "Deployed schema v42 renaming column user_id to customer_id in raw_orders",
+        "text": "Scheduled ingest job for raw_orders started.",
         "evidence_ids": [
+          "E-002"
+        ]
+      },
+      {
+        "text": "Schema migration v42 renamed column user_id to customer_id in raw_orders.",
+        "evidence_ids": [
+          "E-003",
           "E-016"
         ]
       },
       {
-        "text": "Applied schema v42: renamed output column user_id to customer_id in raw_orders",
+        "text": "Ingest job wrote 12150 rows to raw_orders.",
         "evidence_ids": [
-          "E-003"
+          "E-005",
+          "E-014"
         ]
       },
       {
-        "text": "Wrote 12150 rows to raw_orders",
-        "evidence_ids": [
-          "E-005"
-        ]
-      },
-      {
-        "text": "Reading upstream table raw_orders from orders_ingest",
+        "text": "orders_transform read upstream table raw_orders.",
         "evidence_ids": [
           "E-006"
         ]
       },
       {
-        "text": "KeyError: column 'user_id' not found in raw_orders; available columns: ['order_id', 'customer_id', 'amount', 'created_at']",
+        "text": "orders_transform raised KeyError: column 'user_id' not found; available columns: ['order_id', 'customer_id', 'amount', 'created_at'].",
         "evidence_ids": [
           "E-008"
         ]
       },
       {
-        "text": "Transform job aborted with 0 rows written",
+        "text": "Transform job aborted with 0 rows written.",
         "evidence_ids": [
           "E-009"
         ]
       },
       {
-        "text": "Alert detected at time=2026-12-23T09:15:00+00:00 service=orders_transform metric=rows_processed value=0.0 historical_mean=12027.50 deviation_percent=-100.00% severity=critical. message=orders_transform failed: missing column user_id",
+        "text": "Alert detected: orders_transform failed due to missing column user_id, rows_processed=0.",
         "evidence_ids": [
-          "E-001"
+          "E-001",
+          "E-015"
         ]
       }
     ],
     "hypotheses": [
       {
-        "statement": "The schema migration v42 that renamed user_id to customer_id caused orders_transform to fail because it still expects user_id.",
+        "statement": "The schema migration v42 that renamed user_id to customer_id caused orders_transform to look for a missing column.",
         "status": "supported",
         "supporting_ids": [
-          "E-016",
           "E-003",
           "E-008",
-          "E-009",
-          "E-001"
+          "E-016",
+          "E-001",
+          "E-009"
         ],
         "contradicting_ids": []
       },
       {
-        "statement": "The alert is a false positive caused by a metrics collection error reporting zero rows processed.",
-        "status": "rejected",
+        "statement": "A data quality issue caused raw_orders to lack the user_id column.",
+        "status": "unknown",
         "supporting_ids": [
           "E-015"
         ],
         "contradicting_ids": [
-          "E-008",
-          "E-009",
-          "E-001"
+          "E-003",
+          "E-016"
         ]
       }
     ],
     "missing_evidence": [],
-    "confidence": "high",
-    "confidence_reason": "High confidence: 7 distinct evidence records support the causal chain, 2 hypotheses evaluated, valid time order, and no contradictions."
+    "confidence": "medium",
+    "confidence_reason": "Medium confidence (3/4): evidence from 2+ files, cited change or upstream service, no missing evidence."
+  },
+  "remediation": {
+    "actions": [
+      {
+        "text": "Update the orders_transform job to reference the renamed column 'customer_id' instead of the removed 'user_id' when processing raw_orders.",
+        "why": "The schema migration v42 renamed 'user_id' to 'customer_id', causing a KeyError in orders_transform (E-008). Updating the transform to use the new column resolves the missing column error.",
+        "command": "In the orders_transform code, replace all occurrences of raw_orders.user_id with raw_orders.customer_id and redeploy the job.",
+        "evidence_ids": [
+          "E-008",
+          "E-003",
+          "E-016"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "If other downstream processes still expect a 'user_id' column, they may fail after this change.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Run the orders_transform job and confirm no KeyError appears in the logs.",
+      "Check that the metric rows_processed is > 0 and comparable to historical mean (e.g., ~12000 rows).",
+      "Verify that downstream services (warehouse_loader, bi_dashboard) receive the expected data without errors."
+    ],
+    "rollback": "No safe rollback known",
+    "impact": {
+      "services": [
+        "warehouse_loader",
+        "bi_dashboard"
+      ],
+      "severity": "critical"
+    }
   },
   "evidence": [
     {
@@ -320,50 +355,40 @@
     }
   ],
   "usage": {
-    "total_calls": 4,
-    "max_calls": 8,
-    "prompt_tokens": 4026,
-    "completion_tokens": 1732,
-    "total_tokens": 5758,
+    "total_calls": 3,
+    "max_calls": 10,
+    "prompt_tokens": 6468,
+    "completion_tokens": 2150,
+    "total_tokens": 8618,
     "calls": [
       {
         "call_index": 1,
-        "time": "2026-12-24T16:08:27.593147+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.8-flash",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:ServerError"
+        "time": "2026-12-28T02:54:57.854638+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 2863,
+        "completion_tokens": 1356,
+        "total_tokens": 4219,
+        "status": "ok"
       },
       {
         "call_index": 2,
-        "time": "2026-12-24T16:08:30.091578+00:00",
-        "provider": "groq",
-        "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 2611,
-        "completion_tokens": 1264,
-        "total_tokens": 3875,
+        "time": "2026-12-28T02:55:05.458067+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1541,
+        "completion_tokens": 53,
+        "total_tokens": 1594,
         "status": "ok"
       },
       {
         "call_index": 3,
-        "time": "2026-12-24T16:08:49.612219+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.8-flash",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:ServerError"
-      },
-      {
-        "call_index": 4,
-        "time": "2026-12-24T16:08:50.737382+00:00",
+        "time": "2026-12-28T02:55:07.400874+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 1415,
-        "completion_tokens": 468,
-        "total_tokens": 1883,
+        "prompt_tokens": 2064,
+        "completion_tokens": 741,
+        "total_tokens": 2805,
         "status": "ok"
       }
     ]

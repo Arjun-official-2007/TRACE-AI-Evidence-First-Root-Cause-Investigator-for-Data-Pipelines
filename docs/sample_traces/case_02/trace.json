@@ -2,7 +2,7 @@
   "steps": [
     {
       "type": "detection",
-      "time": "2026-12-24T16:08:51.395792+00:00",
+      "time": "2026-12-28T02:55:08.903369+00:00",
       "is_incident": true,
       "severity": "high",
       "deviation_percent": -96.42,
@@ -10,7 +10,7 @@
     },
     {
       "type": "detection_evidence",
-      "time": "2026-12-24T16:08:51.396804+00:00",
+      "time": "2026-12-28T02:55:08.904369+00:00",
       "source": "signal.json + detection",
       "returned_ids": [
         "E-001"
@@ -18,7 +18,7 @@
     },
     {
       "type": "tool_call",
-      "time": "2026-12-24T16:08:51.400174+00:00",
+      "time": "2026-12-28T02:55:08.924639+00:00",
       "tool": "read_logs",
       "args": {
         "services": [
@@ -37,7 +37,7 @@
     },
     {
       "type": "tool_call",
-      "time": "2026-12-24T16:08:51.402172+00:00",
+      "time": "2026-12-28T02:55:08.928668+00:00",
       "tool": "read_metrics",
       "args": {
         "services": [
@@ -58,7 +58,7 @@
     },
     {
       "type": "tool_call",
-      "time": "2026-12-24T16:08:51.403171+00:00",
+      "time": "2026-12-28T02:55:08.936665+00:00",
       "tool": "read_changes",
       "args": {
         "services": [
@@ -74,34 +74,30 @@
     {
       "type": "llm_investigate",
       "round": 1,
-      "time": "2026-12-24T16:08:58.908494+00:00",
+      "time": "2026-12-28T02:55:17.745982+00:00",
       "model": "openai/gpt-oss-120b",
       "provider": "groq",
-      "tokens": 3645,
+      "tokens": 4520,
       "hypotheses": [
         {
-          "statement": "The concurrency config change caused the request surge, which led to rate limiting and the low row count.",
+          "statement": "The concurrency configuration change caused a request rate spike, leading to partner API rate limiting and resulting in low rows ingested",
           "status": "supported",
           "supporting_ids": [
             "E-014",
             "E-003",
-            "E-012",
             "E-004",
             "E-005",
             "E-006",
-            "E-013",
             "E-001"
           ],
           "contradicting_ids": []
         },
         {
-          "statement": "The partner API was already throttling independently of the config change, causing the 429 errors and low row count.",
+          "statement": "An issue with the partner API itself caused HTTP 429 responses independent of the concurrency change",
           "status": "unknown",
           "supporting_ids": [
             "E-004",
-            "E-005",
-            "E-006",
-            "E-013"
+            "E-005"
           ],
           "contradicting_ids": [
             "E-003",
@@ -109,65 +105,85 @@
           ]
         }
       ],
-      "need_more": null
+      "need_more": {
+        "tool": "read_logs",
+        "services": [
+          "partner_api_gateway"
+        ],
+        "keyword": "429"
+      }
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T02:55:17.755979+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "partner_api_gateway",
+          "crm_sync"
+        ],
+        "end_time": "2026-12-23T14:30:00+00:00",
+        "keyword": "429"
+      },
+      "returned_ids": []
     },
     {
       "type": "llm_verify",
-      "time": "2026-12-24T16:09:30.144623+00:00",
-      "model": "openai/gpt-oss-120b",
-      "provider": "groq",
-      "tokens": 1819,
+      "time": "2026-12-28T02:55:21.110686+00:00",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "preferred_provider": "gemini",
+      "tokens": 1246,
       "supported": true,
       "unsupported_claims": [],
       "contradictions": [],
-      "reason": "All claims in the causal chain are directly supported by the cited evidence records, and no evidence contradicts the stated root cause."
+      "reason": "All claims in the causal chain and the root cause are directly and accurately supported by the provided evidence items without any contradictions."
+    },
+    {
+      "type": "recommend",
+      "time": "2026-12-28T02:55:47.304703+00:00",
+      "model": "openai/gpt-oss-120b",
+      "provider": "groq",
+      "tokens": 2678,
+      "action_count": 1,
+      "has_change_record": true
     }
   ],
   "usage": {
-    "total_calls": 4,
-    "max_calls": 8,
-    "prompt_tokens": 3726,
-    "completion_tokens": 1738,
-    "total_tokens": 5464,
+    "total_calls": 3,
+    "max_calls": 10,
+    "prompt_tokens": 5637,
+    "completion_tokens": 2807,
+    "total_tokens": 8444,
     "calls": [
       {
         "call_index": 1,
-        "time": "2026-12-24T16:08:55.761861+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.8-flash",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:ServerError"
+        "time": "2026-12-28T02:55:17.745982+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 2655,
+        "completion_tokens": 1865,
+        "total_tokens": 4520,
+        "status": "ok"
       },
       {
         "call_index": 2,
-        "time": "2026-12-24T16:08:58.908494+00:00",
-        "provider": "groq",
-        "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 2403,
-        "completion_tokens": 1242,
-        "total_tokens": 3645,
+        "time": "2026-12-28T02:55:21.110686+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1190,
+        "completion_tokens": 56,
+        "total_tokens": 1246,
         "status": "ok"
       },
       {
         "call_index": 3,
-        "time": "2026-12-24T16:09:28.073743+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.8-flash",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:ServerError"
-      },
-      {
-        "call_index": 4,
-        "time": "2026-12-24T16:09:30.144623+00:00",
+        "time": "2026-12-28T02:55:47.272361+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 1323,
-        "completion_tokens": 496,
-        "total_tokens": 1819,
+        "prompt_tokens": 1792,
+        "completion_tokens": 886,
+        "total_tokens": 2678,
         "status": "ok"
       }
     ]

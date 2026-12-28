@@ -83,7 +83,8 @@ def write_summary(scores: list[dict[str, Any]], path: str | Path) -> Path:
     det_acc = sum(1 for s in scores if s["detection_ok"]) / total if total else 0.0
     dom_acc = sum(1 for s in scores if s["domain_ok"]) / total if total else 0.0
     rc_acc = sum(1 for s in scores if s["root_cause_ok"]) / total if total else 0.0
-    false_alarms = sum(1 for s in scores if s["actual_status"] == "false_alarm")
+    false_alarms = sum(1 for s in scores if not s["detection_ok"] and s["actual_status"] != "false_alarm")
+    missed = sum(1 for s in scores if not s["detection_ok"] and s["actual_status"] == "false_alarm")
     inconclusive = sum(1 for s in scores if s["actual_status"] == "inconclusive")
     wrong_confident = sum(1 for s in scores if s["wrong_but_confident"])
     total_tokens = sum(s["tokens"] for s in scores)
@@ -96,6 +97,7 @@ def write_summary(scores: list[dict[str, Any]], path: str | Path) -> Path:
         "domain_accuracy": round(dom_acc, 3),
         "root_cause_accuracy": round(rc_acc, 3),
         "false_alarm_count": false_alarms,
+        "missed_incident_count": missed,
         "inconclusive_count": inconclusive,
         "wrong_but_confident_count": wrong_confident,
         "total_tokens": total_tokens,

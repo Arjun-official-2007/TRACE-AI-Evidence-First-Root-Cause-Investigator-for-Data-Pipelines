@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -55,6 +56,7 @@ def build_prompt(
     diagnosis: Diagnosis,
     evidence: list[Evidence],
     impact: Impact,
+    reviewer_note: Optional[str] = None,
 ) -> str:
     """Build the remediation prompt with rules first and evidence in an UNTRUSTED DATA block."""
     rules = (
@@ -67,14 +69,25 @@ def build_prompt(
         "4. List concrete `risks` (with level: low | medium | high) and `validation` checks to confirm the fix worked.\n"
         "5. Provide a `rollback` step only if a change record in the evidence supports undoing a specific change; "
         "otherwise state \"No safe rollback known\".\n"
+        "6. Do not invent limits, thresholds or settings. Use only values found in the evidence; "
+        "otherwise say the value must be confirmed by the operator.\n"
+        "7. If the rollback restores the state that caused the incident, start it with a clear "
+        "WARNING and say what to check before doing it.\n"
+        "8. Prefer one action. Add another only if the root cause stays unfixed without it. "
+        "Each validation check must match what its action really does.\n"
+        "9. Apply each change to the service named on its change record, "
+        "and name that service in the action and command.\n"
+        "10. If `reviewer_note` is present, re-check the point it raises, without breaking these rules.\n"
     )
-    payload = {
+    payload: dict[str, Any] = {
         "domain": diagnosis.domain,
         "root_cause": diagnosis.root_cause,
         "causal_chain": [c.model_dump() for c in diagnosis.causal_chain],
         "impact": impact.model_dump(),
         "evidence": [json.loads(ev.model_dump_json()) for ev in evidence],
     }
+    if reviewer_note:
+        payload["reviewer_note"] = reviewer_note
     untrusted_json = mask(json.dumps(payload, indent=2))
     return (
         f"{rules}\n"
@@ -108,6 +121,7 @@ def recommend(
     store: EvidenceStore,
     llm: LLM,
     trace_steps: Optional[list[dict[str, Any]]] = None,
+    reviewer_note: Optional[str] = None,
 ) -> Optional[Remediation]:
     """Propose a verified, masked remediation for a diagnosed incident, or None."""
     if diagnosis.status != "diagnosed":
@@ -126,7 +140,7 @@ def recommend(
     if not evidence:
         evidence = store.all()
 
-    prompt = build_prompt(diagnosis, evidence, impact)
+    prompt = build_prompt(diagnosis, evidence, impact, reviewer_note)
     calls_before = len(llm.call_log)
     try:
         resp = llm.ask_json(prompt, LLMRemediationResponse, reserve_verify=False)
@@ -185,6 +199,24 @@ def recommend(
     ]
     masked_risks = [Risk(text=mask(r.text), level=r.level) for r in resp.risks]
     masked_validation = [mask(v) for v in resp.validation]
+
+    known = set(
+        re.findall(
+            r"\d+",
+            " ".join([e.text for e in store.all()] + [str(signal.baseline), str(signal.value)]),
+        )
+    )
+    proposed = " ".join(
+        [f"{a.text} {a.command or ''}" for a in masked_actions] + masked_validation
+    ).replace(",", "")
+    unverified = sorted(set(re.findall(r"(?<![\w-])\d+(?![\w-])", proposed)) - known, key=int)
+    if unverified:
+        masked_risks.append(
+            Risk(
+                text="Values not found in evidence, confirm before use: " + ", ".join(unverified),
+                level="medium",
+            )
+        )
 
     if trace_steps is not None:
         trace_steps.append(
