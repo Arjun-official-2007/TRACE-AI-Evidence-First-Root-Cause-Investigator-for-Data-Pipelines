@@ -254,3 +254,30 @@ def test_simulator_generates_all_faults(tmp_path: Path) -> None:
         assert (case_dir / "signal.json").exists()
         assert (case_dir / "dependencies.json").exists()
         assert ans["fault"] == fault
+
+
+def test_build_rollback_with_and_without_changes() -> None:
+    from trace_ai.recommend import build_rollback
+    from trace_ai.schemas import Evidence
+
+    assert build_rollback([]) == "No safe rollback known"
+
+    older = Evidence(
+        id="E-001",
+        source="changes.json:1",
+        time="2026-03-01T10:00:00Z",
+        service="ingest",
+        text="Deployed v1.2",
+    )
+    newer = Evidence(
+        id="E-002",
+        source="changes.json:2",
+        time="2026-03-01T11:00:00Z",
+        service="transform",
+        text="Renamed column",
+    )
+    out = build_rollback([older, newer])
+    lines = out.splitlines()
+    assert lines[0] == "WARNING: confirm this is safe first."
+    assert lines[1] == "Undo E-002 on transform: Renamed column"
+    assert lines[2] == "Undo E-001 on ingest: Deployed v1.2"

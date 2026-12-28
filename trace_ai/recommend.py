@@ -113,6 +113,17 @@ def check_actions(response: LLMRemediationResponse, store: EvidenceStore) -> lis
     return errors
 
 
+def build_rollback(records: list[Evidence]) -> str:
+    """Build deterministic rollback guidance from cited change records, newest first."""
+    if not records:
+        return "No safe rollback known"
+    ordered = sorted(records, key=lambda r: r.time, reverse=True)
+    lines = ["WARNING: confirm this is safe first."]
+    for r in ordered:
+        lines.append(f"Undo {r.id} on {r.service}: {mask(r.text)}")
+    return "\n".join(lines)
+
+
 def recommend(
     folder: str | Path,
     signal: Signal,
@@ -181,12 +192,9 @@ def recommend(
             )
         return None
 
-    has_change = bool(change_records(diagnosis, store))
-    rollback_text = (
-        mask(resp.rollback.strip())
-        if has_change and resp.rollback.strip()
-        else "No safe rollback known"
-    )
+    changes = change_records(diagnosis, store)
+    has_change = bool(changes)
+    rollback_text = build_rollback(changes)
 
     masked_actions = [
         Action(
