@@ -64,3 +64,8 @@ The offline suite (`python -m pytest -v`) uses a fake LLM and makes no external 
 - Same-time detection depends on having enough history.
 - Approval integrity: the SHA-256 hash detects edits to `package.json`, but someone with write access to both `package.json` and `package.sha256` could rewrite both; reviewer names are typed, not authenticated.
 - Future work: live read-only connectors, authenticated reviewer identity, and a larger evaluation set.
+
+## Extra Checks
+
+- Commit records (`commits.json`), when present, are collected as evidence.
+- The verifier lists up to 3 conditions that must hold if the root cause is right; a failed one makes the result inconclusive.

@@ -16,108 +16,108 @@
   "diagnosis": {
     "status": "diagnosed",
     "domain": "schema_contract",
-    "root_cause": "Schema migration v42 renamed column user_id to customer_id in raw_orders, causing orders_transform to reference a missing column.",
+    "root_cause": "Schema version v42 renamed output column user_id to customer_id in raw_orders, causing the downstream orders_transform job to fail due to a missing user_id column.",
     "causal_chain": [
       {
-        "text": "Scheduled ingest job for raw_orders started.",
-        "evidence_ids": [
-          "E-002"
-        ]
-      },
-      {
-        "text": "Schema migration v42 renamed column user_id to customer_id in raw_orders.",
+        "text": "orders_ingest applied schema v42 renaming output column user_id to customer_id in raw_orders.",
         "evidence_ids": [
           "E-003",
           "E-016"
         ]
       },
       {
-        "text": "Ingest job wrote 12150 rows to raw_orders.",
+        "text": "orders_transform read upstream table raw_orders and failed because column user_id was not found, leaving available columns as order_id, customer_id, amount, created_at.",
         "evidence_ids": [
-          "E-005",
-          "E-014"
-        ]
-      },
-      {
-        "text": "orders_transform read upstream table raw_orders.",
-        "evidence_ids": [
-          "E-006"
-        ]
-      },
-      {
-        "text": "orders_transform raised KeyError: column 'user_id' not found; available columns: ['order_id', 'customer_id', 'amount', 'created_at'].",
-        "evidence_ids": [
+          "E-006",
           "E-008"
         ]
       },
       {
-        "text": "Transform job aborted with 0 rows written.",
-        "evidence_ids": [
-          "E-009"
-        ]
-      },
-      {
-        "text": "Alert detected: orders_transform failed due to missing column user_id, rows_processed=0.",
+        "text": "orders_transform job aborted with 0 rows written and rows_processed metric dropped to 0.",
         "evidence_ids": [
           "E-001",
+          "E-009",
           "E-015"
         ]
       }
     ],
     "hypotheses": [
       {
-        "statement": "The schema migration v42 that renamed user_id to customer_id caused orders_transform to look for a missing column.",
+        "statement": "The orders_transform failure was caused by schema migration v42 renaming the user_id column to customer_id in raw_orders.",
         "status": "supported",
         "supporting_ids": [
+          "E-001",
           "E-003",
           "E-008",
-          "E-016",
-          "E-001",
-          "E-009"
+          "E-016"
         ],
         "contradicting_ids": []
       },
       {
-        "statement": "A data quality issue caused raw_orders to lack the user_id column.",
-        "status": "unknown",
-        "supporting_ids": [
-          "E-015"
-        ],
+        "statement": "The orders_transform failure was caused by a disk full error on the worker node.",
+        "status": "rejected",
+        "supporting_ids": [],
         "contradicting_ids": [
-          "E-003",
-          "E-016"
+          "E-001",
+          "E-008"
         ]
       }
     ],
     "missing_evidence": [],
-    "confidence": "medium",
-    "confidence_reason": "Medium confidence (3/4): evidence from 2+ files, cited change or upstream service, no missing evidence."
+    "confidence": "high",
+    "confidence_reason": "High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.",
+    "checks": [
+      {
+        "condition": "Schema v42 was deployed to orders_ingest before orders_transform read raw_orders",
+        "result": "holds",
+        "evidence_ids": [
+          "E-016",
+          "E-006"
+        ]
+      },
+      {
+        "condition": "raw_orders no longer contains column user_id after schema v42",
+        "result": "holds",
+        "evidence_ids": [
+          "E-003",
+          "E-008"
+        ]
+      },
+      {
+        "condition": "orders_transform rows_processed metric drops to 0 due to missing user_id column",
+        "result": "holds",
+        "evidence_ids": [
+          "E-001",
+          "E-009",
+          "E-015"
+        ]
+      }
+    ]
   },
   "remediation": {
     "actions": [
       {
-        "text": "Update the orders_transform job to reference the renamed column 'customer_id' instead of the removed 'user_id' when processing raw_orders.",
-        "why": "The schema migration v42 renamed 'user_id' to 'customer_id', causing a KeyError in orders_transform (E-008). Updating the transform to use the new column resolves the missing column error.",
-        "command": "In the orders_transform code, replace all occurrences of raw_orders.user_id with raw_orders.customer_id and redeploy the job.",
+        "text": "Update the orders_transform service configuration to reference customer_id instead of user_id when reading from raw_orders.",
+        "why": "Schema v42 renamed the output column user_id to customer_id in raw_orders, causing orders_transform to fail due to a missing column.",
+        "command": "Update orders_transform code to query customer_id from raw_orders",
         "evidence_ids": [
-          "E-008",
           "E-003",
+          "E-008",
           "E-016"
         ]
       }
     ],
     "risks": [
       {
-        "text": "If other downstream processes still expect a 'user_id' column, they may fail after this change.",
+        "text": "Modifying orders_transform to use customer_id may require downstream jobs expecting user_id to also be updated.",
         "level": "medium"
       }
     ],
     "validation": [
-      "Run the orders_transform job and confirm no KeyError appears in the logs.",
-      "Check that the metric rows_processed is > 0 and comparable to historical mean (e.g., ~12000 rows).",
-      "Verify that downstream services (warehouse_loader, bi_dashboard) receive the expected data without errors."
+      "Verify that the rows_processed metric for orders_transform returns to historical mean values.",
+      "Check that orders_transform logs no longer report KeyError for user_id."
     ],
-    "rollback": "No safe rollback known",
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-016 on orders_ingest: [schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders",
     "impact": {
       "services": [
         "warehouse_loader",
@@ -238,6 +238,13 @@
       "time": "2026-12-23T08:50:00Z",
       "service": "orders_ingest",
       "text": "[schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders"
+    },
+    {
+      "id": "E-017",
+      "source": "commits.json:1",
+      "time": "2026-12-23T08:50:00Z",
+      "service": "orders_ingest",
+      "text": "[a1b2c3d] Simulated: rename customer_id to account_id in orders_ingest schema"
     }
   ],
   "timeline": [
@@ -282,6 +289,13 @@
       "time": "2026-12-23T08:50:00Z",
       "service": "orders_ingest",
       "text": "[schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders"
+    },
+    {
+      "id": "E-017",
+      "source": "commits.json:1",
+      "time": "2026-12-23T08:50:00Z",
+      "service": "orders_ingest",
+      "text": "[a1b2c3d] Simulated: rename customer_id to account_id in orders_ingest schema"
     },
     {
       "id": "E-003",
@@ -355,40 +369,80 @@
     }
   ],
   "usage": {
-    "total_calls": 3,
+    "total_calls": 7,
     "max_calls": 10,
-    "prompt_tokens": 6468,
-    "completion_tokens": 2150,
-    "total_tokens": 8618,
+    "prompt_tokens": 5264,
+    "completion_tokens": 1656,
+    "total_tokens": 6920,
     "calls": [
       {
         "call_index": 1,
-        "time": "2026-12-28T02:54:57.854638+00:00",
+        "time": "2026-12-28T04:34:04.100221+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 2863,
-        "completion_tokens": 1356,
-        "total_tokens": 4219,
-        "status": "ok"
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
       },
       {
         "call_index": 2,
-        "time": "2026-12-28T02:55:05.458067+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.5-flash-lite",
-        "prompt_tokens": 1541,
-        "completion_tokens": 53,
-        "total_tokens": 1594,
-        "status": "ok"
+        "time": "2026-12-28T04:34:06.487749+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
       },
       {
         "call_index": 3,
-        "time": "2026-12-28T02:55:07.400874+00:00",
+        "time": "2026-12-28T04:34:12.072582+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 2420,
+        "completion_tokens": 502,
+        "total_tokens": 2922,
+        "status": "ok"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-28T04:34:13.518683+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 2064,
-        "completion_tokens": 741,
-        "total_tokens": 2805,
+        "prompt_tokens": 1453,
+        "completion_tokens": 898,
+        "total_tokens": 2351,
+        "status": "ok"
+      },
+      {
+        "call_index": 5,
+        "time": "2026-12-28T04:34:13.745268+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 6,
+        "time": "2026-12-28T04:34:15.995477+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 7,
+        "time": "2026-12-28T04:34:19.831952+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1391,
+        "completion_tokens": 256,
+        "total_tokens": 1647,
         "status": "ok"
       }
     ]

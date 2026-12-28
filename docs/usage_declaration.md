@@ -45,3 +45,8 @@ LLM Calls counts every attempt. Half of them (5) were `gemini-3.8-flash` calls t
   - Google Gemini API (`generativelanguage.googleapis.com`) via `google-genai`
   - Groq API (`api.groq.com`) via `groq`
 - **No external writes**: The agent performs zero writes to any investigated system and writes reports only to the local `--out` directory.
+
+## Extra Checks
+
+- Commit records (`commits.json`), when present, are collected as evidence.
+- The verifier lists up to 3 conditions that must hold if the root cause is right; a failed one makes the result inconclusive.

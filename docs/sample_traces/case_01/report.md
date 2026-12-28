@@ -9,24 +9,28 @@
 - **Approval Package**: [package.md](package.md)
 
 ## Root Cause
-Schema migration v42 renamed column user_id to customer_id in raw_orders, causing orders_transform to reference a missing column.
+Schema version v42 renamed output column user_id to customer_id in raw_orders, causing the downstream orders_transform job to fail due to a missing user_id column.
 
 ## Confidence
-- **Level**: `medium`
-- **Reason**: Medium confidence (3/4): evidence from 2+ files, cited change or upstream service, no missing evidence.
+- **Level**: `high`
+- **Reason**: High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.
 
 ## Causal Chain
-1. Scheduled ingest job for raw_orders started. *(Evidence: E-002)*
-2. Schema migration v42 renamed column user_id to customer_id in raw_orders. *(Evidence: E-003, E-016)*
-3. Ingest job wrote 12150 rows to raw_orders. *(Evidence: E-005, E-014)*
-4. orders_transform read upstream table raw_orders. *(Evidence: E-006)*
-5. orders_transform raised KeyError: column 'user_id' not found; available columns: ['order_id', 'customer_id', 'amount', 'created_at']. *(Evidence: E-008)*
-6. Transform job aborted with 0 rows written. *(Evidence: E-009)*
-7. Alert detected: orders_transform failed due to missing column user_id, rows_processed=0. *(Evidence: E-001, E-015)*
+1. orders_ingest applied schema v42 renaming output column user_id to customer_id in raw_orders. *(Evidence: E-003, E-016)*
+2. orders_transform read upstream table raw_orders and failed because column user_id was not found, leaving available columns as order_id, customer_id, amount, created_at. *(Evidence: E-006, E-008)*
+3. orders_transform job aborted with 0 rows written and rows_processed metric dropped to 0. *(Evidence: E-001, E-009, E-015)*
+
+## What would disprove this
+- [holds] Schema v42 was deployed to orders_ingest before orders_transform read raw_orders *(Evidence: E-016, E-006)*
+- [holds] raw_orders no longer contains column user_id after schema v42 *(Evidence: E-003, E-008)*
+- [holds] orders_transform rows_processed metric drops to 0 due to missing user_id column *(Evidence: E-001, E-009, E-015)*
 
 ## Hypotheses
-- **[supported]** The schema migration v42 that renamed user_id to customer_id caused orders_transform to look for a missing column. (supporting: E-003, E-008, E-016, E-001, E-009; contradicting: none)
-- **[unknown]** A data quality issue caused raw_orders to lack the user_id column. (supporting: E-015; contradicting: E-003, E-016)
+- **[supported]** The orders_transform failure was caused by schema migration v42 renaming the user_id column to customer_id in raw_orders. (supporting: E-001, E-003, E-008, E-016; contradicting: none)
+- **[rejected]** The orders_transform failure was caused by a disk full error on the worker node. (supporting: none; contradicting: E-001, E-008)
+
+## Why Not the Other Causes?
+- The orders_transform failure was caused by a disk full error on the worker node. — contradicted by: E-001, E-008
 
 ## Missing Evidence
 - None
@@ -42,6 +46,7 @@ Schema migration v42 renamed column user_id to customer_id in raw_orders, causin
 - `2026-12-22T09:15:00+00:00` | **E-013** | `orders_transform` | `metrics.csv:5` | rows_processed=12220
 - `2026-12-23T08:45:00+00:00` | **E-002** | `orders_ingest` | `logs.jsonl:1` | [INFO] Starting scheduled ingest job for raw_orders
 - `2026-12-23T08:50:00+00:00` | **E-016** | `orders_ingest` | `changes.json:2` | [schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders
+- `2026-12-23T08:50:00+00:00` | **E-017** | `orders_ingest` | `commits.json:1` | [a1b2c3d] Simulated: rename customer_id to account_id in orders_ingest schema
 - `2026-12-23T08:50:10+00:00` | **E-003** | `orders_ingest` | `logs.jsonl:2` | [INFO] Applied schema v42: renamed output column user_id to customer_id in raw_orders
 - `2026-12-23T08:52:00+00:00` | **E-004** | `orders_ingest` | `logs.jsonl:3` | [DEBUG] Auth check using api_key=[REDACTED]]]] and db=postgresql://[REDACTED]:[REDACTED]@db.internal:5432/warehouse
 - `2026-12-23T08:55:00+00:00` | **E-005** | `orders_ingest` | `logs.jsonl:4` | [INFO] Wrote 12150 rows to raw_orders
@@ -70,3 +75,4 @@ Schema migration v42 renamed column user_id to customer_id in raw_orders, causin
 - **E-014** (`metrics.csv:6`, `orders_ingest`, `2026-12-23T08:55:00+00:00`): rows_written=12150
 - **E-015** (`metrics.csv:7`, `orders_transform`, `2026-12-23T09:15:00+00:00`): rows_processed=0
 - **E-016** (`changes.json:2`, `orders_ingest`, `2026-12-23T08:50:00+00:00`): [schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders
+- **E-017** (`commits.json:1`, `orders_ingest`, `2026-12-23T08:50:00+00:00`): [a1b2c3d] Simulated: rename customer_id to account_id in orders_ingest schema

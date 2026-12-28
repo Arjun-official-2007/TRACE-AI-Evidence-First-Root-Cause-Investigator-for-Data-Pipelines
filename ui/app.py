@@ -248,7 +248,7 @@ def show_graph(result: Result, incident_dir: Path) -> None:
     st.subheader("Service Dependency Graph")
     deps = load_dependencies(incident_dir)
     changed: set[str] = set()
-    if result.diagnosis.status == "diagnosed":
+    if result.diagnosis and result.diagnosis.status == "diagnosed":
         cited_ids = {
             eid for c in result.diagnosis.causal_chain for eid in c.evidence_ids
         }

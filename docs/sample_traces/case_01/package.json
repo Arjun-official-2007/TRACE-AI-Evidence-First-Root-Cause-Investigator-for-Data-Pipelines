@@ -1,6 +1,6 @@
 {
-  "package_id": "pkg-07493bd1348b",
-  "created_at": "2026-12-28T02:55:07.413578Z",
+  "package_id": "pkg-bbcfb35091ca",
+  "created_at": "2026-12-28T04:34:19.838284Z",
   "signal": {
     "time": "2026-12-23T09:15:00Z",
     "service": "orders_transform",
@@ -10,8 +10,8 @@
     "message": "orders_transform failed: missing column user_id"
   },
   "severity": "critical",
-  "root_cause": "Schema migration v42 renamed column user_id to customer_id in raw_orders, causing orders_transform to reference a missing column.",
-  "confidence": "medium",
+  "root_cause": "Schema version v42 renamed output column user_id to customer_id in raw_orders, causing the downstream orders_transform job to fail due to a missing user_id column.",
+  "confidence": "high",
   "cited_evidence": [
     {
       "id": "E-001",
@@ -21,25 +21,11 @@
       "text": "Alert detected at time=2026-12-23T09:15:00+00:00 service=orders_transform metric=rows_processed value=0.0 historical_mean=12027.50 deviation_percent=-100.00% severity=critical. message=orders_transform failed: missing column user_id"
     },
     {
-      "id": "E-002",
-      "source": "logs.jsonl:1",
-      "time": "2026-12-23T08:45:00Z",
-      "service": "orders_ingest",
-      "text": "[INFO] Starting scheduled ingest job for raw_orders"
-    },
-    {
       "id": "E-003",
       "source": "logs.jsonl:2",
       "time": "2026-12-23T08:50:10Z",
       "service": "orders_ingest",
       "text": "[INFO] Applied schema v42: renamed output column user_id to customer_id in raw_orders"
-    },
-    {
-      "id": "E-005",
-      "source": "logs.jsonl:4",
-      "time": "2026-12-23T08:55:00Z",
-      "service": "orders_ingest",
-      "text": "[INFO] Wrote 12150 rows to raw_orders"
     },
     {
       "id": "E-006",
@@ -63,13 +49,6 @@
       "text": "[ERROR] Transform job aborted with 0 rows written"
     },
     {
-      "id": "E-014",
-      "source": "metrics.csv:6",
-      "time": "2026-12-23T08:55:00Z",
-      "service": "orders_ingest",
-      "text": "rows_written=12150"
-    },
-    {
       "id": "E-015",
       "source": "metrics.csv:7",
       "time": "2026-12-23T09:15:00Z",
@@ -87,28 +66,27 @@
   "remediation": {
     "actions": [
       {
-        "text": "Update the orders_transform job to reference the renamed column 'customer_id' instead of the removed 'user_id' when processing raw_orders.",
-        "why": "The schema migration v42 renamed 'user_id' to 'customer_id', causing a KeyError in orders_transform (E-008). Updating the transform to use the new column resolves the missing column error.",
-        "command": "In the orders_transform code, replace all occurrences of raw_orders.user_id with raw_orders.customer_id and redeploy the job.",
+        "text": "Update the orders_transform service configuration to reference customer_id instead of user_id when reading from raw_orders.",
+        "why": "Schema v42 renamed the output column user_id to customer_id in raw_orders, causing orders_transform to fail due to a missing column.",
+        "command": "Update orders_transform code to query customer_id from raw_orders",
         "evidence_ids": [
-          "E-008",
           "E-003",
+          "E-008",
           "E-016"
         ]
       }
     ],
     "risks": [
       {
-        "text": "If other downstream processes still expect a 'user_id' column, they may fail after this change.",
+        "text": "Modifying orders_transform to use customer_id may require downstream jobs expecting user_id to also be updated.",
         "level": "medium"
       }
     ],
     "validation": [
-      "Run the orders_transform job and confirm no KeyError appears in the logs.",
-      "Check that the metric rows_processed is > 0 and comparable to historical mean (e.g., ~12000 rows).",
-      "Verify that downstream services (warehouse_loader, bi_dashboard) receive the expected data without errors."
+      "Verify that the rows_processed metric for orders_transform returns to historical mean values.",
+      "Check that orders_transform logs no longer report KeyError for user_id."
     ],
-    "rollback": "No safe rollback known",
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-016 on orders_ingest: [schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders",
     "impact": {
       "services": [
         "warehouse_loader",

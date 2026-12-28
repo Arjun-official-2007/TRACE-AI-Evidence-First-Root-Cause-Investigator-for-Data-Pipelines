@@ -40,9 +40,6 @@ def change_records(diagnosis: Diagnosis, store: EvidenceStore) -> list[Evidence]
     cited_ids: set[str] = set()
     for claim in diagnosis.causal_chain:
         cited_ids.update(claim.evidence_ids)
-    for hyp in diagnosis.hypotheses:
-        cited_ids.update(hyp.supporting_ids)
-        cited_ids.update(hyp.contradicting_ids)
 
     records: list[Evidence] = []
     for eid in sorted(cited_ids):

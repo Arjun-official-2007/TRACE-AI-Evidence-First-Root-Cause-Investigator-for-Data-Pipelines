@@ -149,4 +149,9 @@ python -m pytest -v
 
 - Operates on static local incident snapshots (`signal.json`, `logs.jsonl`, `metrics.csv`, `changes.json`, `dependencies.json`) rather than live production connectors.
 - Same-time-of-day false-alarm detection requires at least `MIN_HISTORY_POINTS` (default `3`) earlier-day samples at the same hour; otherwise it falls back to `BASELINE_DEVIATION_THRESHOLD`. When history is available, a `MIN_RELATIVE_CHANGE` floor (default `0.10`, i.e. 10% — a judgement call) prevents tiny jitter on very stable metrics from triggering false alarms while still catching meaningful drops.
-- Hard-capped at `MAX_INVESTIGATION_ROUNDS=3` and `MAX_LLM_CALLS=8` to control latency and cost.
+- Hard-capped at `MAX_INVESTIGATION_ROUNDS=3` and `MAX_LLM_CALLS=10` to control latency and cost.
+
+## Extra Checks
+
+- Commit records (`commits.json`), when present, are collected as evidence.
+- The verifier lists up to 3 conditions that must hold if the root cause is right; a failed one makes the result inconclusive.
