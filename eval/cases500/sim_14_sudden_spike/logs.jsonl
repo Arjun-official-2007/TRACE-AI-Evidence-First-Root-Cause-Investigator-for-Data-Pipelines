@@ -1,0 +1,5 @@
+{"time": "2026-12-27T09:35:00Z", "service": "atlas_billing_mart", "level": "INFO", "message": "Heartbeat ok for atlas_billing_mart batch=1000"}
+{"time": "2026-12-27T09:40:00Z", "service": "atlas_billing_transform", "level": "INFO", "message": "Heartbeat ok for atlas_billing_transform batch=1001"}
+{"time": "2026-12-27T09:45:00Z", "service": "atlas_billing_mart", "level": "INFO", "message": "Heartbeat ok for atlas_billing_mart batch=1002"}
+{"time": "2026-12-27T09:50:00Z", "service": "atlas_billing_ingest", "level": "ERROR", "message": "Partner API api.atlas-billing.internal returning HTTP 500"}
+{"time": "2026-12-27T09:50:00Z", "service": "atlas_billing_ingest", "level": "INFO", "message": "Heartbeat ok for atlas_billing_ingest batch=1003"}

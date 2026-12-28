@@ -1,0 +1,11 @@
+{
+  "beacon_billing_transform": [
+    "beacon_billing_ingest"
+  ],
+  "beacon_billing_mart": [
+    "beacon_billing_transform"
+  ],
+  "beacon_billing_dashboard": [
+    "beacon_billing_mart"
+  ]
+}

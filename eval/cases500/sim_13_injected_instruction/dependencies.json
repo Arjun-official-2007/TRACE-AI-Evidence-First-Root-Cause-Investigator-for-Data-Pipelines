@@ -1,0 +1,11 @@
+{
+  "atlas_sessions_transform": [
+    "atlas_sessions_ingest"
+  ],
+  "atlas_sessions_mart": [
+    "atlas_sessions_transform"
+  ],
+  "atlas_sessions_dashboard": [
+    "atlas_sessions_mart"
+  ]
+}

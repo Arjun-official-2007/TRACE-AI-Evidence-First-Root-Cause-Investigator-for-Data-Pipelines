@@ -1,0 +1,11 @@
+{
+  "meridian_inventory_transform": [
+    "meridian_inventory_ingest"
+  ],
+  "meridian_inventory_mart": [
+    "meridian_inventory_transform"
+  ],
+  "meridian_inventory_dashboard": [
+    "meridian_inventory_mart"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "atlas_billing_transform": [
+    "atlas_billing_ingest"
+  ],
+  "atlas_billing_mart": [
+    "atlas_billing_transform"
+  ],
+  "atlas_billing_dashboard": [
+    "atlas_billing_mart"
+  ]
+}

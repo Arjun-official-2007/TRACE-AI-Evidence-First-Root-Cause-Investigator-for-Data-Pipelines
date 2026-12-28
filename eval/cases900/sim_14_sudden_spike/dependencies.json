@@ -1,0 +1,11 @@
+{
+  "nova_orders_transform": [
+    "nova_orders_ingest"
+  ],
+  "nova_orders_mart": [
+    "nova_orders_transform"
+  ],
+  "nova_orders_dashboard": [
+    "nova_orders_mart"
+  ]
+}

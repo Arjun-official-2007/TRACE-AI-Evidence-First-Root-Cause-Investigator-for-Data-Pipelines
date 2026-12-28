@@ -1,0 +1,11 @@
+{
+  "meridian_events_transform": [
+    "meridian_events_ingest"
+  ],
+  "meridian_events_mart": [
+    "meridian_events_transform"
+  ],
+  "meridian_events_dashboard": [
+    "meridian_events_mart"
+  ]
+}

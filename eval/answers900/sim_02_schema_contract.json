@@ -1,0 +1,13 @@
+{
+  "fault": "schema_contract",
+  "seed": 901,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "schema_contract",
+  "status": "diagnosed",
+  "keywords": [
+    "order_code",
+    "customer_uid",
+    "column"
+  ]
+}

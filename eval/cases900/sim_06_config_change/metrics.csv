@@ -1,0 +1,11 @@
+time,service,metric,value
+2026-12-22T10:00:00Z,beacon_events_transform,rows_processed,9781.74
+2026-12-23T10:00:00Z,beacon_events_transform,rows_processed,9783.68
+2026-12-24T10:00:00Z,beacon_events_transform,rows_processed,10257.84
+2026-12-25T10:00:00Z,beacon_events_transform,rows_processed,9724.08
+2026-12-26T10:00:00Z,beacon_events_transform,rows_processed,10233.33
+2026-12-27T10:00:00Z,beacon_events_transform,rows_processed,0
+2026-12-27T09:35:00Z,beacon_events_mart,cpu_percent,32.4
+2026-12-27T09:40:00Z,beacon_events_mart,cpu_percent,36.8
+2026-12-27T09:45:00Z,beacon_events_mart,cpu_percent,39.0
+2026-12-27T09:50:00Z,beacon_events_mart,cpu_percent,47.9

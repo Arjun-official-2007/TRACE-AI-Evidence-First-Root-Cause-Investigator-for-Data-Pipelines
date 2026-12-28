@@ -1,0 +1,11 @@
+{
+  "vertex_events_transform": [
+    "vertex_events_ingest"
+  ],
+  "vertex_events_mart": [
+    "vertex_events_transform"
+  ],
+  "vertex_events_dashboard": [
+    "vertex_events_mart"
+  ]
+}

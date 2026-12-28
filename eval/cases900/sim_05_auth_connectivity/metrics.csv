@@ -1,0 +1,11 @@
+time,service,metric,value
+2026-12-22T10:00:00Z,orbit_inventory_transform,rows_processed,9945.07
+2026-12-23T10:00:00Z,orbit_inventory_transform,rows_processed,10167.1
+2026-12-24T10:00:00Z,orbit_inventory_transform,rows_processed,10243.71
+2026-12-25T10:00:00Z,orbit_inventory_transform,rows_processed,9725.04
+2026-12-26T10:00:00Z,orbit_inventory_transform,rows_processed,9749.79
+2026-12-27T10:00:00Z,orbit_inventory_transform,rows_processed,0
+2026-12-27T09:35:00Z,orbit_inventory_mart,cpu_percent,34.5
+2026-12-27T09:40:00Z,orbit_inventory_mart,cpu_percent,34.4
+2026-12-27T09:45:00Z,orbit_inventory_mart,cpu_percent,34.6
+2026-12-27T09:50:00Z,orbit_inventory_mart,cpu_percent,29.3

@@ -1,0 +1,6 @@
+{"time": "2026-12-27T09:35:00Z", "service": "meridian_events_mart", "level": "INFO", "message": "Heartbeat ok for meridian_events_mart batch=1000"}
+{"time": "2026-12-27T09:40:00Z", "service": "meridian_events_transform", "level": "INFO", "message": "Heartbeat ok for meridian_events_transform batch=1001"}
+{"time": "2026-12-27T09:45:00Z", "service": "meridian_events_ingest", "level": "INFO", "message": "Heartbeat ok for meridian_events_ingest batch=1002"}
+{"time": "2026-12-27T09:50:00Z", "service": "meridian_events_ingest", "level": "ERROR", "message": "HTTP 429 Too Many Requests from api.meridian-events.internal"}
+{"time": "2026-12-27T09:50:00Z", "service": "meridian_events_transform", "level": "INFO", "message": "Heartbeat ok for meridian_events_transform batch=1003"}
+{"time": "2026-12-27T09:57:00Z", "service": "meridian_events_transform", "level": "ERROR", "message": "Upstream ingest produced 0 rows due to external API rate limit"}

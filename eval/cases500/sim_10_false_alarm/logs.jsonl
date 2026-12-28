@@ -1,0 +1,4 @@
+{"time": "2026-12-27T09:35:00Z", "service": "cobalt_billing_transform", "level": "INFO", "message": "Heartbeat ok for cobalt_billing_transform batch=1000"}
+{"time": "2026-12-27T09:40:00Z", "service": "cobalt_billing_ingest", "level": "INFO", "message": "Heartbeat ok for cobalt_billing_ingest batch=1001"}
+{"time": "2026-12-27T09:45:00Z", "service": "cobalt_billing_ingest", "level": "INFO", "message": "Heartbeat ok for cobalt_billing_ingest batch=1002"}
+{"time": "2026-12-27T09:50:00Z", "service": "cobalt_billing_ingest", "level": "INFO", "message": "Heartbeat ok for cobalt_billing_ingest batch=1003"}

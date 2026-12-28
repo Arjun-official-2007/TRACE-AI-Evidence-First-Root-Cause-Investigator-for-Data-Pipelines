@@ -1,0 +1,6 @@
+{"time": "2026-12-27T09:35:00Z", "service": "nova_users_ingest", "level": "INFO", "message": "Heartbeat ok for nova_users_ingest batch=1000"}
+{"time": "2026-12-27T09:40:00Z", "service": "nova_users_ingest", "level": "INFO", "message": "Heartbeat ok for nova_users_ingest batch=1001"}
+{"time": "2026-12-27T09:45:00Z", "service": "nova_users_ingest", "level": "INFO", "message": "Heartbeat ok for nova_users_ingest batch=1002"}
+{"time": "2026-12-27T09:50:00Z", "service": "nova_users_ingest", "level": "INFO", "message": "Upstream completed 10000 rows successfully"}
+{"time": "2026-12-27T09:50:00Z", "service": "nova_users_mart", "level": "INFO", "message": "Heartbeat ok for nova_users_mart batch=1003"}
+{"time": "2026-12-27T09:57:00Z", "service": "nova_users_transform", "level": "ERROR", "message": "Processed 0 rows; unknown cause"}

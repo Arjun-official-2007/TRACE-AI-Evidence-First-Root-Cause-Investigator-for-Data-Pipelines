@@ -1,0 +1,11 @@
+{
+  "beacon_events_transform": [
+    "beacon_events_ingest"
+  ],
+  "beacon_events_mart": [
+    "beacon_events_transform"
+  ],
+  "beacon_events_dashboard": [
+    "beacon_events_mart"
+  ]
+}

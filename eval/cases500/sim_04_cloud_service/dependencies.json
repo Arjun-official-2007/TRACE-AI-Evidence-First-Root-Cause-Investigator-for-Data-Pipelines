@@ -1,0 +1,11 @@
+{
+  "pulse_billing_transform": [
+    "pulse_billing_ingest"
+  ],
+  "pulse_billing_mart": [
+    "pulse_billing_transform"
+  ],
+  "pulse_billing_dashboard": [
+    "pulse_billing_mart"
+  ]
+}

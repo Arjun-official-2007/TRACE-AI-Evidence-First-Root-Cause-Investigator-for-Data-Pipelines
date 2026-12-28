@@ -1,0 +1,11 @@
+{
+  "meridian_users_transform": [
+    "meridian_users_ingest"
+  ],
+  "meridian_users_mart": [
+    "meridian_users_transform"
+  ],
+  "meridian_users_dashboard": [
+    "meridian_users_mart"
+  ]
+}

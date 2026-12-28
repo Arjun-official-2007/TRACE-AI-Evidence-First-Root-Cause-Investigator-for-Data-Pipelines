@@ -1,0 +1,11 @@
+{
+  "pulse_events_transform": [
+    "pulse_events_ingest"
+  ],
+  "pulse_events_mart": [
+    "pulse_events_transform"
+  ],
+  "pulse_events_dashboard": [
+    "pulse_events_mart"
+  ]
+}

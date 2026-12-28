@@ -1,0 +1,12 @@
+{
+  "fault": "data_pipeline",
+  "seed": 900,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "data_pipeline",
+  "status": "diagnosed",
+  "keywords": [
+    "scheduler",
+    "dag"
+  ]
+}

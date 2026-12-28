@@ -1,0 +1,11 @@
+{
+  "cobalt_users_transform": [
+    "cobalt_users_ingest"
+  ],
+  "cobalt_users_mart": [
+    "cobalt_users_transform"
+  ],
+  "cobalt_users_dashboard": [
+    "cobalt_users_mart"
+  ]
+}

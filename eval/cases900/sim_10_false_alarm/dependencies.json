@@ -1,0 +1,11 @@
+{
+  "vertex_ledger_transform": [
+    "vertex_ledger_ingest"
+  ],
+  "vertex_ledger_mart": [
+    "vertex_ledger_transform"
+  ],
+  "vertex_ledger_dashboard": [
+    "vertex_ledger_mart"
+  ]
+}

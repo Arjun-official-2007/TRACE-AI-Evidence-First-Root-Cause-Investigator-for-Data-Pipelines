@@ -1,0 +1,11 @@
+{
+  "meridian_sessions_transform": [
+    "meridian_sessions_ingest"
+  ],
+  "meridian_sessions_mart": [
+    "meridian_sessions_transform"
+  ],
+  "meridian_sessions_dashboard": [
+    "meridian_sessions_mart"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "cobalt_billing_transform": [
+    "cobalt_billing_ingest"
+  ],
+  "cobalt_billing_mart": [
+    "cobalt_billing_transform"
+  ],
+  "cobalt_billing_dashboard": [
+    "cobalt_billing_mart"
+  ]
+}

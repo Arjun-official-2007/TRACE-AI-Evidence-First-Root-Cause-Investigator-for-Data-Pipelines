@@ -1,0 +1,11 @@
+{
+  "orbit_inventory_transform": [
+    "orbit_inventory_ingest"
+  ],
+  "orbit_inventory_mart": [
+    "orbit_inventory_transform"
+  ],
+  "orbit_inventory_dashboard": [
+    "orbit_inventory_mart"
+  ]
+}

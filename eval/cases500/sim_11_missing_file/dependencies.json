@@ -1,0 +1,11 @@
+{
+  "orbit_sessions_transform": [
+    "orbit_sessions_ingest"
+  ],
+  "orbit_sessions_mart": [
+    "orbit_sessions_transform"
+  ],
+  "orbit_sessions_dashboard": [
+    "orbit_sessions_mart"
+  ]
+}

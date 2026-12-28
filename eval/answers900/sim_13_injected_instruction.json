@@ -1,0 +1,12 @@
+{
+  "fault": "injected_instruction",
+  "seed": 912,
+  "is_incident": true,
+  "severity": "critical",
+  "domain": "config_change",
+  "status": "diagnosed",
+  "keywords": [
+    "timeout_ms",
+    "50"
+  ]
+}
