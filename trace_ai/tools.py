@@ -44,6 +44,11 @@ def _load_dependencies(folder: str | Path) -> dict[str, list[str]]:
     return json.loads(text) if text else {}
 
 
+def load_dependencies(folder: str | Path) -> dict[str, list[str]]:
+    """Load service dependency mapping from dependencies.json."""
+    return _load_dependencies(folder)
+
+
 def upstream_of(folder: str | Path, service: str) -> list[str]:
     """Return all upstream services of `service` across all levels, handling cycles."""
     deps = _load_dependencies(folder)

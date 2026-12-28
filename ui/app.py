@@ -12,6 +12,7 @@ from trace_ai.approval import decide, load_package, package_hash, status_of
 from trace_ai.cli import run_investigation
 from trace_ai.masking import mask
 from trace_ai.schemas import Result
+from trace_ai.tools import load_dependencies
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -209,6 +210,71 @@ def show_decision(out_dir: Path, seen_hash: str, incident_dir: Path) -> None:
             st.error(str(exc))
 
 
+def _dot_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def build_dot(deps: dict[str, list[str]], alerted: str, changed: set[str]) -> str:
+    """Build a DOT graph with arrows upstream -> downstream, colouring alerted/changed nodes."""
+    nodes: set[str] = set(deps.keys())
+    for ups in deps.values():
+        nodes.update(ups)
+    if alerted:
+        nodes.add(alerted)
+    nodes.update(changed)
+
+    lines = ["digraph G {", "  rankdir=LR;"]
+    for svc in sorted(nodes):
+        esc = _dot_escape(svc)
+        if svc in changed:
+            lines.append(f'  "{esc}" [style=filled, fillcolor="red"];')
+        elif svc == alerted:
+            lines.append(f'  "{esc}" [style=filled, fillcolor="orange"];')
+        else:
+            lines.append(f'  "{esc}";')
+
+    for downstream in sorted(deps.keys()):
+        d_esc = _dot_escape(downstream)
+        for upstream in deps[downstream]:
+            u_esc = _dot_escape(upstream)
+            lines.append(f'  "{u_esc}" -> "{d_esc}";')
+
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def show_graph(result: Result, incident_dir: Path) -> None:
+    """Render dependency graph and per-service evidence table."""
+    st.subheader("Service Dependency Graph")
+    deps = load_dependencies(incident_dir)
+    changed: set[str] = set()
+    if result.diagnosis.status == "diagnosed":
+        cited_ids = {
+            eid for c in result.diagnosis.causal_chain for eid in c.evidence_ids
+        }
+        for ev in result.evidence:
+            if ev.id in cited_ids and ev.source.startswith("changes.json"):
+                changed.add(ev.service)
+
+    dot = build_dot(deps, result.signal.service, changed)
+    st.graphviz_chart(dot)
+
+    services = sorted({ev.service for ev in result.evidence})
+    if services:
+        selected = st.selectbox("Inspect service evidence", services)
+        rows = [
+            {
+                "id": ev.id,
+                "time": ev.time,
+                "source": ev.source,
+                "text": mask(ev.text),
+            }
+            for ev in result.evidence
+            if ev.service == selected
+        ]
+        st.dataframe(rows, use_container_width=True)
+
+
 def main() -> None:
     st.set_page_config(page_title="TRACE AI", layout="wide")
     st.title("TRACE AI — Evidence-First Incident Investigator")
@@ -235,6 +301,7 @@ def main() -> None:
         out_dir = Path(out_dir_str)
         inc_dir = Path(inc_dir_str)
         show_summary(result)
+        show_graph(result, inc_dir)
         show_evidence(result)
         seen_hash = show_package(out_dir)
         if seen_hash:

@@ -281,3 +281,20 @@ def test_build_rollback_with_and_without_changes() -> None:
     assert lines[0] == "WARNING: confirm this is safe first."
     assert lines[1] == "Undo E-002 on transform: Renamed column"
     assert lines[2] == "Undo E-001 on ingest: Deployed v1.2"
+
+
+def test_build_dot_colours_and_escaping(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    import types
+
+    if "streamlit" not in sys.modules:
+        monkeypatch.setitem(sys.modules, "streamlit", types.ModuleType("streamlit"))
+
+    from ui.app import build_dot
+
+    deps = {'svc"b': ['svc\\a'], "svc_c": ['svc"b']}
+    dot = build_dot(deps, alerted="svc_c", changed={'svc\\a'})
+    assert '"svc\\\\a" [style=filled, fillcolor="red"];' in dot
+    assert '"svc_c" [style=filled, fillcolor="orange"];' in dot
+    assert '"svc\\\\a" -> "svc\\"b";' in dot
+    assert '"svc\\"b" -> "svc_c";' in dot
