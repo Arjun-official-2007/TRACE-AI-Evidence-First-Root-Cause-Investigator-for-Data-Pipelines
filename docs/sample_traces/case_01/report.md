@@ -9,28 +9,27 @@
 - **Approval Package**: [package.md](package.md)
 
 ## Root Cause
-Schema version v42 renamed output column user_id to customer_id in raw_orders, causing the downstream orders_transform job to fail due to a missing user_id column.
+Renaming of column user_id to customer_id in raw_orders schema (schema migration v42) caused orders_transform to fail due to missing column.
 
 ## Confidence
-- **Level**: `high`
-- **Reason**: High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.
+- **Level**: `medium`
+- **Reason**: Medium confidence (3/4): evidence from 2+ files, cited change or upstream service, no missing evidence.
 
 ## Causal Chain
-1. orders_ingest applied schema v42 renaming output column user_id to customer_id in raw_orders. *(Evidence: E-003, E-016)*
-2. orders_transform read upstream table raw_orders and failed because column user_id was not found, leaving available columns as order_id, customer_id, amount, created_at. *(Evidence: E-006, E-008)*
-3. orders_transform job aborted with 0 rows written and rows_processed metric dropped to 0. *(Evidence: E-001, E-009, E-015)*
+1. Schema migration v42 renamed column user_id to customer_id in raw_orders. *(Evidence: E-016, E-003)*
+2. orders_ingest wrote rows to raw_orders using the new schema (customer_id column). *(Evidence: E-005, E-014)*
+3. orders_transform read raw_orders and attempted to access column user_id, which does not exist. *(Evidence: E-006, E-008)*
+4. orders_transform aborted with 0 rows processed. *(Evidence: E-009, E-015)*
+5. Alert triggered indicating missing column user_id. *(Evidence: E-001, E-015)*
 
 ## What would disprove this
-- [holds] Schema v42 was deployed to orders_ingest before orders_transform read raw_orders *(Evidence: E-016, E-006)*
-- [holds] raw_orders no longer contains column user_id after schema v42 *(Evidence: E-003, E-008)*
-- [holds] orders_transform rows_processed metric drops to 0 due to missing user_id column *(Evidence: E-001, E-009, E-015)*
+- [holds] Schema migration v42 was applied prior to transform failure *(Evidence: E-016, E-003, E-008)*
+- [holds] orders_transform job failed due to KeyError on user_id *(Evidence: E-008, E-001)*
+- [holds] Zero rows were processed by orders_transform *(Evidence: E-009, E-015)*
 
 ## Hypotheses
-- **[supported]** The orders_transform failure was caused by schema migration v42 renaming the user_id column to customer_id in raw_orders. (supporting: E-001, E-003, E-008, E-016; contradicting: none)
-- **[rejected]** The orders_transform failure was caused by a disk full error on the worker node. (supporting: none; contradicting: E-001, E-008)
-
-## Why Not the Other Causes?
-- The orders_transform failure was caused by a disk full error on the worker node. — contradicted by: E-001, E-008
+- **[supported]** The schema change (renaming user_id to customer_id) broke orders_transform which still expects user_id. (supporting: E-016, E-003, E-008, E-015, E-001; contradicting: none)
+- **[unknown]** A recent code change in orders_transform introduced a bug that expects user_id despite the schema rename. (supporting: E-017; contradicting: none)
 
 ## Missing Evidence
 - None

@@ -16,31 +16,36 @@
   "diagnosis": {
     "status": "diagnosed",
     "domain": "config_change",
-    "root_cause": "A concurrency configuration change increased worker concurrency, spiking request rates and triggering rate limiting (HTTP 429) from the partner API, leading to a partial batch ingestion of 180 rows.",
+    "root_cause": "Increased worker_concurrency on partner_api_gateway caused a request rate spike, triggering partner API rate limiting (HTTP 429) and leading to crm_sync aborting and ingesting only 180 rows.",
     "causal_chain": [
       {
-        "text": "An increased worker concurrency configuration change was made for backfill.",
+        "text": "Increased worker_concurrency from 2 to 20 for backfill.",
         "evidence_ids": [
           "E-014"
         ]
       },
       {
-        "text": "The request rate spiked to 960 req/min after the concurrency config change.",
+        "text": "Request rate spiked to 960 req/min after concurrency config change.",
         "evidence_ids": [
           "E-003",
           "E-012"
         ]
       },
       {
-        "text": "The partner API returned HTTP 429 Too Many Requests.",
+        "text": "Partner API returned HTTP 429 Too Many Requests (Retry-After: 300s).",
         "evidence_ids": [
           "E-004"
         ]
       },
       {
-        "text": "crm_sync failed due to the upstream partner_api_gateway HTTP 429 error and aborted remaining pages, resulting in a partial batch of only 180 rows ingested.",
+        "text": "crm_sync aborted remaining pages due to upstream partner_api_gateway failure with HTTP 429.",
         "evidence_ids": [
-          "E-005",
+          "E-005"
+        ]
+      },
+      {
+        "text": "Partial batch committed: only 180 rows ingested.",
+        "evidence_ids": [
           "E-006",
           "E-013"
         ]
@@ -48,34 +53,37 @@
     ],
     "hypotheses": [
       {
-        "statement": "An increase in worker concurrency caused a request rate spike that hit rate limits on the partner API, causing the crm_sync row count drop.",
+        "statement": "The concurrency config change (worker_concurrency increase) caused the downstream row ingestion drop.",
         "status": "supported",
         "supporting_ids": [
+          "E-014",
           "E-003",
           "E-004",
           "E-005",
-          "E-006",
-          "E-012",
-          "E-014"
+          "E-006"
         ],
         "contradicting_ids": []
       },
       {
-        "statement": "The drop in rows ingested was caused by a database failure or internal application code bug in crm_sync rather than an upstream rate limit.",
-        "status": "rejected",
-        "supporting_ids": [],
-        "contradicting_ids": [
+        "statement": "Partner API rate limiting (HTTP 429) caused the row ingestion drop, independent of the concurrency config change.",
+        "status": "unknown",
+        "supporting_ids": [
           "E-004",
-          "E-005"
+          "E-005",
+          "E-006",
+          "E-013"
+        ],
+        "contradicting_ids": [
+          "E-003"
         ]
       }
     ],
     "missing_evidence": [],
-    "confidence": "high",
-    "confidence_reason": "High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.",
+    "confidence": "medium",
+    "confidence_reason": "Medium confidence (3/4): evidence from 2+ files, cited change or upstream service, no missing evidence.",
     "checks": [
       {
-        "condition": "Worker concurrency was increased before the request rate spike.",
+        "condition": "worker_concurrency configuration change happened before the request rate spike",
         "result": "holds",
         "evidence_ids": [
           "E-014",
@@ -84,14 +92,14 @@
         ]
       },
       {
-        "condition": "The partner API gateway returned HTTP 429 errors following the traffic spike.",
+        "condition": "partner_api_gateway received HTTP 429 status code from the upstream partner API",
         "result": "holds",
         "evidence_ids": [
           "E-004"
         ]
       },
       {
-        "condition": "The crm_sync service aborted processing and ingested a reduced number of rows.",
+        "condition": "crm_sync ingested fewer rows than the full expected batch due to the abort",
         "result": "holds",
         "evidence_ids": [
           "E-005",
@@ -104,27 +112,32 @@
   "remediation": {
     "actions": [
       {
-        "text": "Decrease worker_concurrency for partner_api_gateway back to its previous setting of 2 as recorded in the config change.",
-        "why": "The increased concurrency configuration change from 2 to 20 caused request rates to spike to 960 req/min, triggering HTTP 429 errors from the partner API and failing the crm_sync batch ingestion.",
-        "command": "Update worker_concurrency to 2 for partner_api_gateway",
+        "text": "Revert worker_concurrency for partner_api_gateway back to 2 (original value) to reduce request rate.",
+        "why": "The increased concurrency from 2 to 20 caused request rate to spike to 960 req/min, triggering partner API rate limiting (HTTP 429) and aborting crm_sync.",
+        "command": "Update the partner_api_gateway configuration (e.g., in config.yaml) setting worker_concurrency: 2 and reload/restart the service.",
         "evidence_ids": [
-          "E-014",
-          "E-003",
-          "E-004",
-          "E-005"
+          "E-014"
         ]
       }
     ],
     "risks": [
       {
-        "text": "Reverting worker concurrency may slow down the ongoing backfill process.",
+        "text": "Backfill throughput will be lower, extending total processing time.",
         "level": "low"
+      },
+      {
+        "text": "If concurrency is set too low, downstream pipelines may experience slight delays.",
+        "level": "low"
+      },
+      {
+        "text": "Values not found in evidence, confirm before use: 500",
+        "level": "medium"
       }
     ],
     "validation": [
-      "Verify that the request rate on partner_api_gateway drops below the rate limit threshold.",
-      "Confirm that partner_api_gateway no longer returns HTTP 429 errors.",
-      "Check that crm_sync successfully resumes full batch ingests."
+      "Monitor partner_api_gateway request rate; it should drop below the partner API limit (e.g., < 500 req/min).",
+      "Confirm no HTTP 429 errors appear in partner_api_gateway logs after the change.",
+      "Run crm_sync backfill and verify rows_ingested matches the expected full batch (>180)."
     ],
     "rollback": "WARNING: confirm this is safe first.\nUndo E-014 on partner_api_gateway: [config_change] Increased worker_concurrency from 2 to 20 for backfill",
     "impact": {
@@ -335,100 +348,50 @@
     }
   ],
   "usage": {
-    "total_calls": 9,
+    "total_calls": 4,
     "max_calls": 10,
-    "prompt_tokens": 4537,
-    "completion_tokens": 1174,
-    "total_tokens": 5711,
+    "prompt_tokens": 5551,
+    "completion_tokens": 2863,
+    "total_tokens": 8414,
     "calls": [
       {
         "call_index": 1,
-        "time": "2026-12-28T04:34:24.537807+00:00",
+        "time": "2026-12-29T03:03:42.623062+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:RateLimitError"
+        "prompt_tokens": 2659,
+        "completion_tokens": 1605,
+        "total_tokens": 4264,
+        "status": "ok"
       },
       {
         "call_index": 2,
-        "time": "2026-12-28T04:34:26.710523+00:00",
-        "provider": "groq",
-        "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:RateLimitError"
+        "time": "2026-12-29T03:03:45.926333+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1163,
+        "completion_tokens": 267,
+        "total_tokens": 1430,
+        "status": "ok"
       },
       {
         "call_index": 3,
-        "time": "2026-12-28T04:34:32.597745+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.5-flash-lite",
-        "prompt_tokens": 2084,
-        "completion_tokens": 556,
-        "total_tokens": 2640,
-        "status": "ok"
+        "time": "2026-12-29T03:03:58.621614+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
       },
       {
         "call_index": 4,
-        "time": "2026-12-28T04:34:33.162715+00:00",
+        "time": "2026-12-29T03:04:02.225510+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:RateLimitError"
-      },
-      {
-        "call_index": 5,
-        "time": "2026-12-28T04:34:35.450688+00:00",
-        "provider": "groq",
-        "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:RateLimitError"
-      },
-      {
-        "call_index": 6,
-        "time": "2026-12-28T04:34:39.317536+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.5-flash-lite",
-        "prompt_tokens": 1124,
-        "completion_tokens": 286,
-        "total_tokens": 1410,
-        "status": "ok"
-      },
-      {
-        "call_index": 7,
-        "time": "2026-12-28T04:34:39.649979+00:00",
-        "provider": "groq",
-        "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:RateLimitError"
-      },
-      {
-        "call_index": 8,
-        "time": "2026-12-28T04:34:41.807151+00:00",
-        "provider": "groq",
-        "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-        "status": "error:RateLimitError"
-      },
-      {
-        "call_index": 9,
-        "time": "2026-12-28T04:34:43.589332+00:00",
-        "provider": "gemini",
-        "model": "gemini-3.5-flash-lite",
-        "prompt_tokens": 1329,
-        "completion_tokens": 332,
-        "total_tokens": 1661,
+        "prompt_tokens": 1729,
+        "completion_tokens": 991,
+        "total_tokens": 2720,
         "status": "ok"
       }
     ]

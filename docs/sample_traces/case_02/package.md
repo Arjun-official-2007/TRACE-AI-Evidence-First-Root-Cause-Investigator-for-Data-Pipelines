@@ -1,28 +1,30 @@
-# Approval Package `pkg-a4ca41e7bdf7`
+# Approval Package `pkg-accff744e58b`
 
-- **Created**: `2026-12-28T04:34:43.597812+00:00`
+- **Created**: `2026-12-29T03:04:02.231509+00:00`
 - **Service**: `crm_sync`
 - **Severity**: `high`
-- **Confidence**: `high`
-- **SHA-256**: `4801c5d029336de797b53808e0a4a778734ec45931cecb4125ec9e9645dc8fda`
+- **Confidence**: `medium`
+- **SHA-256**: `89c1daf60de6cb0d505f11a59f8d6474ec029cde6298c0952b5fc12bfcf75497`
 
 ## Root Cause
-A concurrency configuration change increased worker concurrency, spiking request rates and triggering rate limiting (HTTP 429) from the partner API, leading to a partial batch ingestion of 180 rows.
+Increased worker_concurrency on partner_api_gateway caused a request rate spike, triggering partner API rate limiting (HTTP 429) and leading to crm_sync aborting and ingesting only 180 rows.
 
 ## Proposed Actions
-1. **Decrease worker_concurrency for partner_api_gateway back to its previous setting of 2 as recorded in the config change.** — The increased concurrency configuration change from 2 to 20 caused request rates to spike to 960 req/min, triggering HTTP 429 errors from the partner API and failing the crm_sync batch ingestion. *(Evidence: E-014, E-003, E-004, E-005)*
-   - Suggested command (not executed): `Update worker_concurrency to 2 for partner_api_gateway`
+1. **Revert worker_concurrency for partner_api_gateway back to 2 (original value) to reduce request rate.** — The increased concurrency from 2 to 20 caused request rate to spike to 960 req/min, triggering partner API rate limiting (HTTP 429) and aborting crm_sync. *(Evidence: E-014)*
+   - Suggested command (not executed): `Update the partner_api_gateway configuration (e.g., in config.yaml) setting worker_concurrency: 2 and reload/restart the service.`
 
 ## Risks
-- **[low]** Reverting worker concurrency may slow down the ongoing backfill process.
+- **[low]** Backfill throughput will be lower, extending total processing time.
+- **[low]** If concurrency is set too low, downstream pipelines may experience slight delays.
+- **[medium]** Values not found in evidence, confirm before use: 500
 
 ## Impact
 - Downstream services: `analytics_rollup`
 
 ## Validation
-- Verify that the request rate on partner_api_gateway drops below the rate limit threshold.
-- Confirm that partner_api_gateway no longer returns HTTP 429 errors.
-- Check that crm_sync successfully resumes full batch ingests.
+- Monitor partner_api_gateway request rate; it should drop below the partner API limit (e.g., < 500 req/min).
+- Confirm no HTTP 429 errors appear in partner_api_gateway logs after the change.
+- Run crm_sync backfill and verify rows_ingested matches the expected full batch (>180).
 
 ## Rollback
 WARNING: confirm this is safe first.

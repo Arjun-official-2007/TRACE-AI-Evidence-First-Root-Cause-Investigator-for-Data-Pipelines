@@ -1,6 +1,6 @@
 {
-  "package_id": "pkg-bbcfb35091ca",
-  "created_at": "2026-12-28T04:34:19.838284Z",
+  "package_id": "pkg-f5d1ac417994",
+  "created_at": "2026-12-29T03:03:21.933170Z",
   "signal": {
     "time": "2026-12-23T09:15:00Z",
     "service": "orders_transform",
@@ -10,8 +10,8 @@
     "message": "orders_transform failed: missing column user_id"
   },
   "severity": "critical",
-  "root_cause": "Schema version v42 renamed output column user_id to customer_id in raw_orders, causing the downstream orders_transform job to fail due to a missing user_id column.",
-  "confidence": "high",
+  "root_cause": "Renaming of column user_id to customer_id in raw_orders schema (schema migration v42) caused orders_transform to fail due to missing column.",
+  "confidence": "medium",
   "cited_evidence": [
     {
       "id": "E-001",
@@ -26,6 +26,13 @@
       "time": "2026-12-23T08:50:10Z",
       "service": "orders_ingest",
       "text": "[INFO] Applied schema v42: renamed output column user_id to customer_id in raw_orders"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-23T08:55:00Z",
+      "service": "orders_ingest",
+      "text": "[INFO] Wrote 12150 rows to raw_orders"
     },
     {
       "id": "E-006",
@@ -49,6 +56,13 @@
       "text": "[ERROR] Transform job aborted with 0 rows written"
     },
     {
+      "id": "E-014",
+      "source": "metrics.csv:6",
+      "time": "2026-12-23T08:55:00Z",
+      "service": "orders_ingest",
+      "text": "rows_written=12150"
+    },
+    {
       "id": "E-015",
       "source": "metrics.csv:7",
       "time": "2026-12-23T09:15:00Z",
@@ -61,30 +75,38 @@
       "time": "2026-12-23T08:50:00Z",
       "service": "orders_ingest",
       "text": "[schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders"
+    },
+    {
+      "id": "E-017",
+      "source": "commits.json:1",
+      "time": "2026-12-23T08:50:00Z",
+      "service": "orders_ingest",
+      "text": "[a1b2c3d] Simulated: rename customer_id to account_id in orders_ingest schema"
     }
   ],
   "remediation": {
     "actions": [
       {
-        "text": "Update the orders_transform service configuration to reference customer_id instead of user_id when reading from raw_orders.",
-        "why": "Schema v42 renamed the output column user_id to customer_id in raw_orders, causing orders_transform to fail due to a missing column.",
-        "command": "Update orders_transform code to query customer_id from raw_orders",
+        "text": "Update the orders_transform service to reference the renamed column 'customer_id' instead of 'user_id' when reading from raw_orders.",
+        "why": "The schema migration v42 renamed 'user_id' to 'customer_id', causing orders_transform to raise a KeyError and abort.",
+        "command": "In the orders_transform code or configuration, replace all references to 'user_id' with 'customer_id' and redeploy the service.",
         "evidence_ids": [
           "E-003",
-          "E-008",
-          "E-016"
+          "E-006",
+          "E-008"
         ]
       }
     ],
     "risks": [
       {
-        "text": "Modifying orders_transform to use customer_id may require downstream jobs expecting user_id to also be updated.",
+        "text": "If other downstream components still expect the column 'user_id', they may fail after this change.",
         "level": "medium"
       }
     ],
     "validation": [
-      "Verify that the rows_processed metric for orders_transform returns to historical mean values.",
-      "Check that orders_transform logs no longer report KeyError for user_id."
+      "Run orders_transform on a fresh batch and verify logs no longer show a KeyError for 'user_id'.",
+      "Confirm the metric rows_processed is greater than 0 and aligns with the historical mean.",
+      "Check that downstream services (warehouse_loader, bi_dashboard) receive the expected data without errors."
     ],
     "rollback": "WARNING: confirm this is safe first.\nUndo E-016 on orders_ingest: [schema_migration] Deployed schema v42 renaming column user_id to customer_id in raw_orders",
     "impact": {

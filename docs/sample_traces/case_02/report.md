@@ -9,29 +9,27 @@
 - **Approval Package**: [package.md](package.md)
 
 ## Root Cause
-A concurrency configuration change increased worker concurrency, spiking request rates and triggering rate limiting (HTTP 429) from the partner API, leading to a partial batch ingestion of 180 rows.
+Increased worker_concurrency on partner_api_gateway caused a request rate spike, triggering partner API rate limiting (HTTP 429) and leading to crm_sync aborting and ingesting only 180 rows.
 
 ## Confidence
-- **Level**: `high`
-- **Reason**: High confidence (4/4): evidence from 2+ files, cited change or upstream service, all alternative hypotheses rejected, no missing evidence.
+- **Level**: `medium`
+- **Reason**: Medium confidence (3/4): evidence from 2+ files, cited change or upstream service, no missing evidence.
 
 ## Causal Chain
-1. An increased worker concurrency configuration change was made for backfill. *(Evidence: E-014)*
-2. The request rate spiked to 960 req/min after the concurrency config change. *(Evidence: E-003, E-012)*
-3. The partner API returned HTTP 429 Too Many Requests. *(Evidence: E-004)*
-4. crm_sync failed due to the upstream partner_api_gateway HTTP 429 error and aborted remaining pages, resulting in a partial batch of only 180 rows ingested. *(Evidence: E-005, E-006, E-013)*
+1. Increased worker_concurrency from 2 to 20 for backfill. *(Evidence: E-014)*
+2. Request rate spiked to 960 req/min after concurrency config change. *(Evidence: E-003, E-012)*
+3. Partner API returned HTTP 429 Too Many Requests (Retry-After: 300s). *(Evidence: E-004)*
+4. crm_sync aborted remaining pages due to upstream partner_api_gateway failure with HTTP 429. *(Evidence: E-005)*
+5. Partial batch committed: only 180 rows ingested. *(Evidence: E-006, E-013)*
 
 ## What would disprove this
-- [holds] Worker concurrency was increased before the request rate spike. *(Evidence: E-014, E-003, E-012)*
-- [holds] The partner API gateway returned HTTP 429 errors following the traffic spike. *(Evidence: E-004)*
-- [holds] The crm_sync service aborted processing and ingested a reduced number of rows. *(Evidence: E-005, E-006, E-013)*
+- [holds] worker_concurrency configuration change happened before the request rate spike *(Evidence: E-014, E-003, E-012)*
+- [holds] partner_api_gateway received HTTP 429 status code from the upstream partner API *(Evidence: E-004)*
+- [holds] crm_sync ingested fewer rows than the full expected batch due to the abort *(Evidence: E-005, E-006, E-013)*
 
 ## Hypotheses
-- **[supported]** An increase in worker concurrency caused a request rate spike that hit rate limits on the partner API, causing the crm_sync row count drop. (supporting: E-003, E-004, E-005, E-006, E-012, E-014; contradicting: none)
-- **[rejected]** The drop in rows ingested was caused by a database failure or internal application code bug in crm_sync rather than an upstream rate limit. (supporting: none; contradicting: E-004, E-005)
-
-## Why Not the Other Causes?
-- The drop in rows ingested was caused by a database failure or internal application code bug in crm_sync rather than an upstream rate limit. — contradicted by: E-004, E-005
+- **[supported]** The concurrency config change (worker_concurrency increase) caused the downstream row ingestion drop. (supporting: E-014, E-003, E-004, E-005, E-006; contradicting: none)
+- **[unknown]** Partner API rate limiting (HTTP 429) caused the row ingestion drop, independent of the concurrency config change. (supporting: E-004, E-005, E-006, E-013; contradicting: E-003)
 
 ## Missing Evidence
 - None
