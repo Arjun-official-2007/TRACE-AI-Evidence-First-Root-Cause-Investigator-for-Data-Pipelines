@@ -1,8 +1,0 @@
-[
-  {
-    "time": "2026-12-27T09:40:00Z",
-    "service": "atlas_sessions_transform",
-    "type": "sql_deploy",
-    "description": "Updated daily_rollup.sql join predicate"
-  }
-]

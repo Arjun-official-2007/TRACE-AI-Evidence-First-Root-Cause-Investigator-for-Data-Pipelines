@@ -1,8 +1,0 @@
-[
-  {
-    "time": "2026-12-27T09:40:00Z",
-    "service": "orbit_billing_transform",
-    "type": "code_release",
-    "description": "Deployed v2.4.1 worker parser"
-  }
-]

@@ -1,8 +1,0 @@
-[
-  {
-    "time": "2026-12-27T09:40:00Z",
-    "service": "beacon_ledger_ingest",
-    "type": "schema_migration",
-    "description": "Renamed column user_ref to customer_uid"
-  }
-]

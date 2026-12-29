@@ -9,3 +9,7 @@ venv/
 *.egg-info/
 dist/
 build/
+
+eval/many/
+resume_many.py
+live/

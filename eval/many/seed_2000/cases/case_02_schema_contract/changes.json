@@ -1,8 +1,0 @@
-[
-  {
-    "time": "2026-12-27T09:40:00Z",
-    "service": "atlas_events_ingest",
-    "type": "schema_migration",
-    "description": "Renamed column account_id to customer_uid"
-  }
-]

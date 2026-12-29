@@ -1,9 +1,0 @@
-{
-  "fault": "missing_file",
-  "seed": 2010,
-  "is_incident": true,
-  "severity": "critical",
-  "domain": "unknown",
-  "status": "inconclusive",
-  "keywords": []
-}

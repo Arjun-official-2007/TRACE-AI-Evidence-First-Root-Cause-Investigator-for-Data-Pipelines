@@ -1,8 +1,0 @@
-[
-  {
-    "time": "2026-12-27T09:40:00Z",
-    "service": "pulse_inventory_transform",
-    "type": "config_update",
-    "description": "Set MAX_BATCH_SIZE=0 in production env"
-  }
-]
