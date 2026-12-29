@@ -119,3 +119,80 @@ def test_docker_compose_mounts_live_ro_in_ui() -> None:
 
 def test_final_py_deleted() -> None:
     assert not (ROOT / "_final.py").exists()
+
+
+def test_llm_transient_retry_exponential_backoff(monkeypatch) -> None:
+    from trace_ai.config import Settings
+    from trace_ai.llm import LLM
+    from trace_ai.schemas import LLMVerificationResponse
+
+    sleeps: list[float] = []
+    monkeypatch.setattr("trace_ai.llm.time.sleep", lambda s: sleeps.append(s))
+
+    settings = Settings(
+        provider="groq",
+        gemini_api_key="",
+        gemini_model="m",
+        groq_api_key="test",
+        groq_model="m",
+        max_llm_calls=10,
+    )
+    llm = LLM(settings)
+    attempts = {"n": 0}
+
+    def fake_groq(prompt: str, schema):
+        attempts["n"] += 1
+        if attempts["n"] < 3:
+            raise RuntimeError("429 rate limit")
+        return '{"supported": true, "unsupported_claims": [], "contradictions": [], "checks": []}', 1, 1, 2, "m"
+
+    monkeypatch.setattr(llm, "_call_groq", fake_groq)
+    res = llm.ask_json("hi", LLMVerificationResponse)
+    assert res.supported is True
+    assert sleeps == [2, 4]
+
+
+def test_verifier_passes_context_evidence() -> None:
+    from trace_ai.schemas import LLMVerificationResponse
+    from trace_ai.tools import EvidenceStore
+    from trace_ai.verify import check_support
+
+    store = EvidenceStore()
+    store.add(Evidence(id="E-001", source="logs.txt:1", time="2026-03-01T10:00:00Z", service="ingest", text="timeout"))
+    store.add(Evidence(id="E-002", source="changes.json:1", time="2026-03-01T09:59:00Z", service="ingest", text="pool=2"))
+
+    diag = Diagnosis(
+        status="diagnosed",
+        domain="data_pipeline",
+        root_cause="timeout",
+        causal_chain=[Claim(text="timeout", evidence_ids=["E-001"])],
+    )
+    captured: list[str] = []
+
+    class DummyLLM:
+        def ask_json(self, prompt: str, schema, reserve_verify: bool = False, prefer=None):
+            captured.append(prompt)
+            return LLMVerificationResponse(supported=True)
+
+    check_support(diag, store, DummyLLM())  # type: ignore[arg-type]
+    assert "context_evidence" in captured[0]
+    assert "E-002" in captured[0]
+    assert "pool=2" in captured[0]
+
+
+def test_eval_scores_wrong_diagnosed_and_strict_keywords() -> None:
+    from eval.run_eval import score
+
+    res, _ = _sample_package("pool")
+    res.diagnosis.confidence = "low"
+    ans = {
+        "fault": "independent_case",
+        "is_incident": True,
+        "domain": "data_pipeline",
+        "status": "diagnosed",
+        "required_keywords": ["pool", "exhausted"],
+    }
+    row = score(res, ans)
+    assert row["root_cause_ok"] is False
+    assert row["wrong_diagnosed"] is True
+    assert row["wrong_but_confident"] is False

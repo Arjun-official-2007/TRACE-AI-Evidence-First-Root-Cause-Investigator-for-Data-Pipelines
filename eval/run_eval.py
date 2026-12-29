@@ -23,14 +23,17 @@ def score(result: Result, answer: dict[str, Any]) -> dict[str, Any]:
     status_ok = actual_status == answer.get("status")
 
     keywords = [k.lower() for k in answer.get("keywords", [])]
+    required_keywords = [k.lower() for k in answer.get("required_keywords", [])]
+    forbidden_keywords = [k.lower() for k in answer.get("forbidden_keywords", [])]
     rc_text = (result.diagnosis.root_cause if result.diagnosis else "").lower()
-    rc_ok = True if not keywords else any(k in rc_text for k in keywords)
-
-    wrong_but_confident = (
-        actual_status == "diagnosed"
-        and actual_conf == "high"
-        and (not domain_ok or not rc_ok)
+    rc_ok = (
+        (True if not keywords else any(k in rc_text for k in keywords))
+        and all(k in rc_text for k in required_keywords)
+        and not any(k in rc_text for k in forbidden_keywords)
     )
+
+    wrong_diagnosed = actual_status == "diagnosed" and (not domain_ok or not rc_ok)
+    wrong_but_confident = wrong_diagnosed and actual_conf == "high"
 
     return {
         "fault": answer.get("fault", ""),
@@ -41,6 +44,7 @@ def score(result: Result, answer: dict[str, Any]) -> dict[str, Any]:
         "actual_status": actual_status,
         "actual_domain": actual_domain,
         "confidence": actual_conf,
+        "wrong_diagnosed": wrong_diagnosed,
         "wrong_but_confident": wrong_but_confident,
         "tokens": result.usage.get("total_tokens", 0),
         "llm_calls": result.usage.get("total_calls", 0),
@@ -86,6 +90,7 @@ def write_summary(scores: list[dict[str, Any]], path: str | Path) -> Path:
     false_alarms = sum(1 for s in scores if not s["detection_ok"] and s["actual_status"] != "false_alarm")
     missed = sum(1 for s in scores if not s["detection_ok"] and s["actual_status"] == "false_alarm")
     inconclusive = sum(1 for s in scores if s["actual_status"] == "inconclusive")
+    wrong_diagnosed = sum(1 for s in scores if s.get("wrong_diagnosed"))
     wrong_confident = sum(1 for s in scores if s["wrong_but_confident"])
     total_tokens = sum(s["tokens"] for s in scores)
     total_calls = sum(s["llm_calls"] for s in scores)
@@ -99,6 +104,7 @@ def write_summary(scores: list[dict[str, Any]], path: str | Path) -> Path:
         "false_alarm_count": false_alarms,
         "missed_incident_count": missed,
         "inconclusive_count": inconclusive,
+        "wrong_diagnosed_count": wrong_diagnosed,
         "wrong_but_confident_count": wrong_confident,
         "total_tokens": total_tokens,
         "total_llm_calls": total_calls,

@@ -148,7 +148,8 @@ class LLM:
                 self.settings.gemini_model if provider == "gemini" else self.settings.groq_model
             )
             bad_json_retried = False
-            transient_retried = False
+            transient_retries = 0
+            max_transient_retries = 3
             while True:
                 if self.remaining_calls(reserve_verify=reserve_verify) <= 0:
                     raise LLMUnavailable("LLM call budget exhausted")
@@ -177,9 +178,9 @@ class LLM:
                         tok in msg
                         for tok in ("429", "rate", "limit", "500", "502", "503", "504", "timeout", "server", "unavailable")
                     )
-                    if is_transient and not transient_retried:
-                        transient_retried = True
-                        time.sleep(2)
+                    if is_transient and transient_retries < max_transient_retries:
+                        transient_retries += 1
+                        time.sleep(2 ** transient_retries)
                         continue
                     break  # provider failed; try backup provider
 

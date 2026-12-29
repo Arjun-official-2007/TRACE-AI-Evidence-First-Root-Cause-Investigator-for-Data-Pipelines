@@ -18,11 +18,11 @@ weak proof? --yes--> inconclusive (no fix proposed)
            | no
            v
 fix, risks, impact, validation, rollback -> approval package
-
-> **Note:** Timestamps without a timezone in `signal.json` or evidence files are treated as UTC.
            v
 human: approve / reject / send back -> stop (nothing is executed)
 ```
+
+> **Note:** Timestamps without a timezone in `signal.json` or evidence files are treated as UTC.
 
 ## Setup
 
