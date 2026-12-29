@@ -6,6 +6,7 @@ services:
     env_file: .env
     volumes:
       - ./incidents:/app/incidents:ro
+      - ./live:/app/live:ro
       - ./outputs:/app/outputs
     command: ["incidents/case_01", "--out", "outputs/case_01"]
 
@@ -18,5 +19,6 @@ services:
       - "127.0.0.1:8501:8501"
     volumes:
       - ./incidents:/app/incidents:ro
+      - ./live:/app/live:ro
       - ./outputs:/app/outputs
     entrypoint: ["streamlit", "run", "ui/app.py", "--server.address=0.0.0.0", "--server.port=8501"]

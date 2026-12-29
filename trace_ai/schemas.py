@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 DomainType = Literal[
     "data_pipeline",
@@ -36,6 +36,11 @@ class Signal(BaseModel):
     baseline: Optional[float] = None
     message: Optional[str] = None
 
+    @field_validator("time", mode="after")
+    @classmethod
+    def _ensure_utc(cls, v: datetime) -> datetime:
+        return v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v
+
 
 class Evidence(BaseModel):
     """Single masked evidence record collected from a data source."""
@@ -45,6 +50,11 @@ class Evidence(BaseModel):
     time: datetime
     service: str
     text: str
+
+    @field_validator("time", mode="after")
+    @classmethod
+    def _ensure_utc(cls, v: datetime) -> datetime:
+        return v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v
 
 
 class Detection(BaseModel):

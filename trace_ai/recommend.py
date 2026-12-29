@@ -64,12 +64,12 @@ def build_prompt(
         "3. Propose 1 to 3 minimal, safe actions. Every Action MUST cite at least one valid evidence_ids "
         "from the provided evidence. `command` is optional text-only guidance (not executed).\n"
         "4. List concrete `risks` (with level: low | medium | high) and `validation` checks to confirm the fix worked.\n"
-        "5. Provide a `rollback` step only if a change record in the evidence supports undoing a specific change; "
+        "5. Provide a `rollback` step that explains how to reverse EACH proposed action; "
         "otherwise state \"No safe rollback known\".\n"
         "6. Do not invent limits, thresholds or settings. Use only values found in the evidence; "
         "otherwise say the value must be confirmed by the operator.\n"
-        "7. If the rollback restores the state that caused the incident, start it with a clear "
-        "WARNING and say what to check before doing it.\n"
+        "7. Show any incident-causing change record in the evidence only as reference, "
+        "never as a step to undo.\n"
         "8. Prefer one action. Add another only if the root cause stays unfixed without it. "
         "Each validation check must match what its action really does.\n"
         "9. Apply each change to the service named on its change record, "
@@ -110,14 +110,23 @@ def check_actions(response: LLMRemediationResponse, store: EvidenceStore) -> lis
     return errors
 
 
-def build_rollback(records: list[Evidence]) -> str:
-    """Build deterministic rollback guidance from cited change records, newest first."""
-    if not records:
+def build_rollback(
+    actions: Sequence[Action],
+    records: list[Evidence],
+    llm_rollback: str = "",
+) -> str:
+    """Build rollback guidance reversing each proposed action, with change records as reference only."""
+    if not actions and not records:
         return "No safe rollback known"
-    ordered = sorted(records, key=lambda r: r.time, reverse=True)
-    lines = ["WARNING: confirm this is safe first."]
-    for r in ordered:
-        lines.append(f"Undo {r.id} on {r.service}: {mask(r.text)}")
+    lines: list[str] = []
+    if llm_rollback and llm_rollback.strip() and llm_rollback.strip().lower() != "no safe rollback known":
+        lines.append(mask(llm_rollback.strip()))
+    for idx, action in enumerate(actions, start=1):
+        lines.append(f"Reverse action {idx}: {mask(action.text)}")
+    if records:
+        ordered = sorted(records, key=lambda r: r.time, reverse=True)
+        for r in ordered:
+            lines.append(f"Reference (incident-causing change, do not undo): {r.id} on {r.service}: {mask(r.text)}")
     return "\n".join(lines)
 
 
@@ -191,7 +200,7 @@ def recommend(
 
     changes = change_records(diagnosis, store)
     has_change = bool(changes)
-    rollback_text = build_rollback(changes)
+    rollback_text = build_rollback(resp.actions, changes, resp.rollback)
 
     masked_actions = [
         Action(

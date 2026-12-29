@@ -37,10 +37,31 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
         re.compile(r"(?i)\b((?:password|passwd|pwd)\s+(?:is|was)\s+)(?!\[REDACTED)\S+"),
         r"\1[REDACTED]",
     ),
+    # Private key blocks
+    (
+        re.compile(
+            r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
+        ),
+        "[REDACTED_PRIVATE_KEY]",
+    ),
     # Bearer tokens
     (
         re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{8,}", re.IGNORECASE),
         "Bearer [REDACTED]",
+    ),
+    # Basic auth credentials (Authorization: Basic <token> or Basic <base64-with-nonalpha-or-padding>)
+    (
+        re.compile(r"\b(Authorization\s*:\s*Basic\s+)\S+", re.IGNORECASE),
+        r"\1[REDACTED]",
+    ),
+    (
+        re.compile(r"\bBasic\s+(?=[A-Za-z0-9+/]*[0-9+/=])[A-Za-z0-9+/]{8,}={0,2}(?!\S)"),
+        "Basic [REDACTED]",
+    ),
+    # Google OAuth2 access tokens (ya29.*)
+    (
+        re.compile(r"\bya29\.[A-Za-z0-9_\-\.]{10,}"),
+        "[REDACTED_KEY]",
     ),
     # Common prefixed API keys / tokens
     (
@@ -60,9 +81,9 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
         re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"),
         "[REDACTED_EMAIL]",
     ),
-    # Phone numbers (e.g. +1-555-123-4567, (555) 123-4567, 555.123.4567)
+    # Phone numbers (e.g. +1-555-123-4567, (555) 123-4567, 555.123.4567, 5551234567)
     (
-        re.compile(r"(?<!\w)(?:\+?\d{1,3}[-.\s])?(?:\(\d{3}\)|\d{3})[-.\s]\d{3}[-.\s]\d{4}(?!\w)"),
+        re.compile(r"(?<!\w)(?:(?:\+?\d{1,3}[-.\s])?(?:\(\d{3}\)|\d{3})[-.\s]\d{3}[-.\s]\d{4}|\d{10})(?!\w)"),
         "[REDACTED_PHONE]",
     ),
 ]

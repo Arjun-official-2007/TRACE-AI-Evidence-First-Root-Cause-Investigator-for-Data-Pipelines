@@ -212,14 +212,20 @@ def decide(
 
 
 def status_of(out_dir: str | Path) -> str:
-    """Return human approval status: waiting, approved (not executed), rejected, or returned."""
+    """Return human approval status: waiting, approved (not executed), rejected, returned, or void: package changed."""
     out = Path(out_dir)
     pkg_path = out / "package.json"
     if not pkg_path.exists():
         return "waiting"
+    sha_path = out / "package.sha256"
     package = ApprovalPackage.model_validate_json(pkg_path.read_text(encoding="utf-8"))
+    actual_hash = package_hash(package)
+    if not sha_path.exists() or sha_path.read_text(encoding="utf-8").strip() != actual_hash:
+        return "void: package changed"
     for dec in reversed(_load_decisions(out)):
         if dec.package_id == package.package_id:
+            if dec.package_hash != actual_hash:
+                return "void: package changed"
             if dec.choice == "approve":
                 return "approved (not executed)"
             if dec.choice == "reject":

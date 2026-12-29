@@ -258,10 +258,14 @@ def test_simulator_generates_all_faults(tmp_path: Path) -> None:
 
 def test_build_rollback_with_and_without_changes() -> None:
     from trace_ai.recommend import build_rollback
-    from trace_ai.schemas import Evidence
+    from trace_ai.schemas import Action, Evidence
 
-    assert build_rollback([]) == "No safe rollback known"
+    assert build_rollback([], []) == "No safe rollback known"
 
+    actions = [
+        Action(text="Increase pool size to 20", why="Avoid exhaustion", evidence_ids=["E-001"]),
+        Action(text="Restart worker", why="Apply config", evidence_ids=["E-002"]),
+    ]
     older = Evidence(
         id="E-001",
         source="changes.json:1",
@@ -276,11 +280,12 @@ def test_build_rollback_with_and_without_changes() -> None:
         service="transform",
         text="Renamed column",
     )
-    out = build_rollback([older, newer])
-    lines = out.splitlines()
-    assert lines[0] == "WARNING: confirm this is safe first."
-    assert lines[1] == "Undo E-002 on transform: Renamed column"
-    assert lines[2] == "Undo E-001 on ingest: Deployed v1.2"
+    out = build_rollback(actions, [older, newer], "Revert pool size and stop worker")
+    assert "Reverse action 1: Increase pool size to 20" in out
+    assert "Reverse action 2: Restart worker" in out
+    assert "Reference (incident-causing change, do not undo): E-002 on transform: Renamed column" in out
+    assert "Reference (incident-causing change, do not undo): E-001 on ingest: Deployed v1.2" in out
+    assert "Undo E-" not in out
 
 
 def test_build_dot_colours_and_escaping(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -22,7 +22,7 @@
 2. **Verification Prompt** (`trace_ai/verify.py:check_support`):
    - Instructs the model to audit whether cited `E-xxx` records genuinely support `root_cause` and each claim in `causal_chain`, and report any `unsupported_claims` or `contradictions`, plus up to 3 `checks` that must hold.
 3. **Remediation Prompt** (`trace_ai/recommend.py:build_prompt`):
-   - Instructs the model to propose 1 to 3 minimal, safe, human-reviewable actions citing valid `E-xxx` IDs, along with risks, validation checks, and rollback guidance (or `"No safe rollback known"` when no change record is cited).
+   - Instructs the model to propose 1 to 3 minimal, safe, human-reviewable actions citing valid `E-xxx` IDs, along with risks, validation checks, and rollback guidance explaining how to reverse each proposed action (showing any incident-causing change record only as reference, or `"No safe rollback known"` when none apply).
 
 ## Calls & Tokens (Per Run)
 
