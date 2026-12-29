@@ -1,0 +1,83 @@
+{
+  "package_id": "pkg-68daa63ad913",
+  "created_at": "2026-12-28T09:05:20.465152Z",
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "atlas_sessions_transform",
+    "metric": "rows_processed",
+    "value": 0.0,
+    "baseline": 10000.0,
+    "message": "atlas_sessions_transform rows_processed dropped to 0"
+  },
+  "severity": "critical",
+  "root_cause": "A recent update to daily_rollup.sql introduced an ambiguous column in an INNER JOIN, causing a SQL error and resulting in 0 rows processed.",
+  "confidence": "high",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=atlas_sessions_transform metric=rows_processed value=0.0 historical_mean=9999.54 deviation_percent=-100.00% severity=critical. message=atlas_sessions_transform rows_processed dropped to 0"
+    },
+    {
+      "id": "E-003",
+      "source": "logs.jsonl:3",
+      "time": "2026-12-27T09:45:00Z",
+      "service": "atlas_sessions_ingest",
+      "text": "[INFO] Heartbeat ok for atlas_sessions_ingest batch=1002"
+    },
+    {
+      "id": "E-004",
+      "source": "logs.jsonl:5",
+      "time": "2026-12-27T09:57:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "[ERROR] SQL error: column ambiguous in INNER JOIN daily_rollup.sql"
+    },
+    {
+      "id": "E-010",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "rows_processed=0"
+    },
+    {
+      "id": "E-011",
+      "source": "changes.json:1",
+      "time": "2026-12-27T09:40:00Z",
+      "service": "atlas_sessions_transform",
+      "text": "[sql_deploy] Updated daily_rollup.sql join predicate"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Review and fix the ambiguous column in the daily_rollup.sql join predicate for the atlas_sessions_transform service.",
+        "why": "A recent SQL deploy updated the join predicate and caused a column ambiguity error during the INNER JOIN, resulting in 0 rows processed.",
+        "command": "git checkout HEAD^ -- daily_rollup.sql",
+        "evidence_ids": [
+          "E-004",
+          "E-011"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Reverting or modifying the SQL join predicate may affect downstream transformations if table schemas have changed.",
+        "level": "low"
+      }
+    ],
+    "validation": [
+      "Verify that the atlas_sessions_transform service logs no longer show SQL errors regarding ambiguous columns.",
+      "Confirm that the rows_processed metric for atlas_sessions_transform returns to historical levels."
+    ],
+    "rollback": "WARNING: confirm this is safe first.\nUndo E-011 on atlas_sessions_transform: [sql_deploy] Updated daily_rollup.sql join predicate",
+    "impact": {
+      "services": [
+        "atlas_sessions_mart",
+        "atlas_sessions_dashboard"
+      ],
+      "severity": "critical"
+    }
+  }
+}

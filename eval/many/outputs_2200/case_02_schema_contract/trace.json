@@ -1,0 +1,244 @@
+{
+  "steps": [
+    {
+      "type": "detection",
+      "time": "2026-12-28T09:03:47.575551+00:00",
+      "is_incident": true,
+      "severity": "critical",
+      "deviation_percent": -100.0,
+      "reason": "Anomaly detected vs same-time history: value=0.0, mean=9969.06, z=59.64, deviation=-100.0%, downstream_count=2."
+    },
+    {
+      "type": "detection_evidence",
+      "time": "2026-12-28T09:03:47.576072+00:00",
+      "source": "signal.json + detection",
+      "returned_ids": [
+        "E-001"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T09:03:47.597468+00:00",
+      "tool": "read_logs",
+      "args": {
+        "services": [
+          "pulse_users_transform",
+          "pulse_users_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-002",
+        "E-003",
+        "E-004"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T09:03:47.600808+00:00",
+      "tool": "read_metrics",
+      "args": {
+        "services": [
+          "pulse_users_transform",
+          "pulse_users_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-005",
+        "E-006",
+        "E-007",
+        "E-008",
+        "E-009",
+        "E-010"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T09:03:47.616943+00:00",
+      "tool": "read_changes",
+      "args": {
+        "services": [
+          "pulse_users_transform",
+          "pulse_users_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": [
+        "E-011"
+      ]
+    },
+    {
+      "type": "tool_call",
+      "time": "2026-12-28T09:03:47.618961+00:00",
+      "tool": "read_commits",
+      "args": {
+        "services": [
+          "pulse_users_transform",
+          "pulse_users_ingest"
+        ],
+        "end_time": "2026-12-27T10:00:00+00:00"
+      },
+      "returned_ids": []
+    },
+    {
+      "type": "llm_investigate",
+      "round": 1,
+      "time": "2026-12-28T09:03:56.227657+00:00",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "tokens": 2222,
+      "hypotheses": [
+        {
+          "statement": "An upstream schema change renamed a required column, causing the transform job to fail due to a missing column.",
+          "status": "supported",
+          "supporting_ids": [
+            "E-004",
+            "E-011"
+          ],
+          "contradicting_ids": []
+        },
+        {
+          "statement": "The drop in rows processed was caused by an outage in the cloud infrastructure storage layer.",
+          "status": "rejected",
+          "supporting_ids": [],
+          "contradicting_ids": [
+            "E-004",
+            "E-011"
+          ]
+        }
+      ],
+      "need_more": null
+    },
+    {
+      "type": "llm_verify",
+      "time": "2026-12-28T09:04:00.832354+00:00",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "preferred_provider": "groq",
+      "tokens": 1071,
+      "supported": true,
+      "unsupported_claims": [],
+      "contradictions": [],
+      "reason": "All claims in the causal chain and the root cause are directly supported by the provided evidence."
+    },
+    {
+      "type": "recommend",
+      "time": "2026-12-28T09:04:05.786334+00:00",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "tokens": 1278,
+      "action_count": 1,
+      "has_change_record": true
+    }
+  ],
+  "usage": {
+    "total_calls": 10,
+    "max_calls": 10,
+    "prompt_tokens": 3715,
+    "completion_tokens": 856,
+    "total_tokens": 4571,
+    "calls": [
+      {
+        "call_index": 1,
+        "time": "2026-12-28T09:03:47.901788+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 2,
+        "time": "2026-12-28T09:03:50.184512+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 3,
+        "time": "2026-12-28T09:03:52.206870+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:ServerError"
+      },
+      {
+        "call_index": 4,
+        "time": "2026-12-28T09:03:56.227657+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1839,
+        "completion_tokens": 383,
+        "total_tokens": 2222,
+        "status": "ok"
+      },
+      {
+        "call_index": 5,
+        "time": "2026-12-28T09:03:56.403346+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 6,
+        "time": "2026-12-28T09:03:58.986827+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 7,
+        "time": "2026-12-28T09:04:00.832354+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 830,
+        "completion_tokens": 241,
+        "total_tokens": 1071,
+        "status": "ok"
+      },
+      {
+        "call_index": 8,
+        "time": "2026-12-28T09:04:01.254723+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 9,
+        "time": "2026-12-28T09:04:03.765313+00:00",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "status": "error:RateLimitError"
+      },
+      {
+        "call_index": 10,
+        "time": "2026-12-28T09:04:05.782852+00:00",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "prompt_tokens": 1046,
+        "completion_tokens": 232,
+        "total_tokens": 1278,
+        "status": "ok"
+      }
+    ]
+  }
+}

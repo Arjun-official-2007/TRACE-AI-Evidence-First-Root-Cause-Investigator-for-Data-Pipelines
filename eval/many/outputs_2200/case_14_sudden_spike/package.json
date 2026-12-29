@@ -1,0 +1,69 @@
+{
+  "package_id": "pkg-f5ed80afe54d",
+  "created_at": "2026-12-28T09:20:33.567435Z",
+  "signal": {
+    "time": "2026-12-27T10:00:00Z",
+    "service": "orbit_sessions_transform",
+    "metric": "error_rate",
+    "value": 85.0,
+    "baseline": 1.0,
+    "message": "orbit_sessions_transform error_rate spiked to 85%"
+  },
+  "severity": "critical",
+  "root_cause": "The Partner API api.orbit-sessions.internal returned HTTP 500, causing upstream processing errors and an error rate spike in orbit_sessions_transform.",
+  "confidence": "high",
+  "cited_evidence": [
+    {
+      "id": "E-001",
+      "source": "signal.json + detection",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_sessions_transform",
+      "text": "Alert detected at time=2026-12-27T10:00:00+00:00 service=orbit_sessions_transform metric=error_rate value=85.0 historical_mean=0.99 deviation_percent=8503.24% severity=critical. message=orbit_sessions_transform error_rate spiked to 85%"
+    },
+    {
+      "id": "E-005",
+      "source": "logs.jsonl:4",
+      "time": "2026-12-27T09:50:00Z",
+      "service": "orbit_sessions_ingest",
+      "text": "[ERROR] Partner API api.orbit-sessions.internal returning HTTP 500"
+    },
+    {
+      "id": "E-012",
+      "source": "metrics.csv:7",
+      "time": "2026-12-27T10:00:00Z",
+      "service": "orbit_sessions_transform",
+      "text": "error_rate=85.0"
+    }
+  ],
+  "remediation": {
+    "actions": [
+      {
+        "text": "Contact the owner of the Partner API api.orbit-sessions.internal to investigate and resolve the HTTP 500 errors affecting the orbit_sessions_transform service.",
+        "why": "The root cause of the error rate spike in orbit_sessions_transform is the Partner API api.orbit-sessions.internal returning HTTP 500 errors.",
+        "command": null,
+        "evidence_ids": [
+          "E-001",
+          "E-005",
+          "E-012"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Depending on external partner response time, resolution may be delayed.",
+        "level": "medium"
+      }
+    ],
+    "validation": [
+      "Confirm error_rate for orbit_sessions_transform returns to the historical mean of 0.99."
+    ],
+    "rollback": "No safe rollback known",
+    "impact": {
+      "services": [
+        "orbit_sessions_mart",
+        "orbit_sessions_dashboard"
+      ],
+      "severity": "critical"
+    }
+  }
+}

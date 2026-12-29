@@ -1,0 +1,56 @@
+{
+  "total_cases": 42,
+  "detection_ok": 42,
+  "status_ok": 40,
+  "domain_ok": 39,
+  "root_cause_ok": 41,
+  "wrong_but_confident": 0,
+  "model_errors": 204,
+  "misses": [
+    {
+      "fault": "config_change",
+      "detection_ok": true,
+      "domain_ok": false,
+      "root_cause_ok": false,
+      "status_ok": false,
+      "actual_status": "inconclusive",
+      "actual_domain": "unknown",
+      "confidence": "low",
+      "wrong_but_confident": false,
+      "tokens": 0,
+      "llm_calls": 4,
+      "seed": 2000,
+      "case": "case_06_config_change"
+    },
+    {
+      "fault": "conflicting_evidence",
+      "detection_ok": true,
+      "domain_ok": false,
+      "root_cause_ok": true,
+      "status_ok": false,
+      "actual_status": "diagnosed",
+      "actual_domain": "application_code",
+      "confidence": "medium",
+      "wrong_but_confident": false,
+      "tokens": 4756,
+      "llm_calls": 7,
+      "seed": 2100,
+      "case": "case_12_conflicting_evidence"
+    },
+    {
+      "fault": "conflicting_evidence",
+      "detection_ok": true,
+      "domain_ok": false,
+      "root_cause_ok": true,
+      "status_ok": true,
+      "actual_status": "inconclusive",
+      "actual_domain": "application_code",
+      "confidence": "low",
+      "wrong_but_confident": false,
+      "tokens": 2358,
+      "llm_calls": 4,
+      "seed": 2200,
+      "case": "case_12_conflicting_evidence"
+    }
+  ]
+}

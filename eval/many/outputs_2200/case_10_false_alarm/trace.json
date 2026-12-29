@@ -1,0 +1,20 @@
+{
+  "steps": [
+    {
+      "type": "detection",
+      "time": "2026-12-28T09:14:19.817767+00:00",
+      "is_incident": false,
+      "severity": "none",
+      "deviation_percent": 0.8,
+      "reason": "False alarm: value 9920.0 is within normal range for this time of day (history mean=9841.33, stdev=69.12, z=1.14, dev=0.8%)."
+    }
+  ],
+  "usage": {
+    "total_calls": 0,
+    "max_calls": 10,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "calls": []
+  }
+}
