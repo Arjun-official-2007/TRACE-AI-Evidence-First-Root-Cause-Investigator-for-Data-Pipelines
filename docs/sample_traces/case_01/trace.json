@@ -2,7 +2,7 @@
   "steps": [
     {
       "type": "detection",
-      "time": "2026-12-29T03:03:10.271345+00:00",
+      "time": "2026-12-29T08:12:24.808274+00:00",
       "is_incident": true,
       "severity": "critical",
       "deviation_percent": -100.0,
@@ -10,7 +10,7 @@
     },
     {
       "type": "detection_evidence",
-      "time": "2026-12-29T03:03:10.272345+00:00",
+      "time": "2026-12-29T08:12:24.809274+00:00",
       "source": "signal.json + detection",
       "returned_ids": [
         "E-001"
@@ -18,7 +18,7 @@
     },
     {
       "type": "tool_call",
-      "time": "2026-12-29T03:03:10.292345+00:00",
+      "time": "2026-12-29T08:12:24.816273+00:00",
       "tool": "read_logs",
       "args": {
         "services": [
@@ -40,7 +40,7 @@
     },
     {
       "type": "tool_call",
-      "time": "2026-12-29T03:03:10.296345+00:00",
+      "time": "2026-12-29T08:12:24.818274+00:00",
       "tool": "read_metrics",
       "args": {
         "services": [
@@ -60,7 +60,7 @@
     },
     {
       "type": "tool_call",
-      "time": "2026-12-29T03:03:10.322345+00:00",
+      "time": "2026-12-29T08:12:24.821274+00:00",
       "tool": "read_changes",
       "args": {
         "services": [
@@ -75,7 +75,7 @@
     },
     {
       "type": "tool_call",
-      "time": "2026-12-29T03:03:10.365345+00:00",
+      "time": "2026-12-29T08:12:24.823326+00:00",
       "tool": "read_commits",
       "args": {
         "services": [
@@ -91,52 +91,56 @@
     {
       "type": "llm_investigate",
       "round": 1,
-      "time": "2026-12-29T03:03:15.443231+00:00",
+      "time": "2026-12-29T08:12:29.014080+00:00",
       "model": "openai/gpt-oss-120b",
       "provider": "groq",
-      "tokens": 4487,
+      "tokens": 4408,
       "hypotheses": [
         {
-          "statement": "The schema change (renaming user_id to customer_id) broke orders_transform which still expects user_id.",
+          "statement": "The failure is caused by the schema change that renamed user_id to customer_id, which was not reflected in orders_transform.",
           "status": "supported",
           "supporting_ids": [
             "E-016",
+            "E-017",
             "E-003",
+            "E-005",
             "E-008",
-            "E-015",
+            "E-009",
             "E-001"
           ],
           "contradicting_ids": []
         },
         {
-          "statement": "A recent code change in orders_transform introduced a bug that expects user_id despite the schema rename.",
-          "status": "unknown",
-          "supporting_ids": [
-            "E-017"
-          ],
-          "contradicting_ids": []
+          "statement": "The failure is due to a cloud service issue such as disk full on the worker node.",
+          "status": "rejected",
+          "supporting_ids": [],
+          "contradicting_ids": [
+            "E-008",
+            "E-003",
+            "E-001"
+          ]
         }
       ],
       "need_more": null
     },
     {
       "type": "llm_verify",
-      "time": "2026-12-29T03:03:20.375650+00:00",
+      "time": "2026-12-29T08:12:33.835113+00:00",
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini",
       "preferred_provider": "gemini",
-      "tokens": 1770,
+      "tokens": 1668,
       "supported": true,
       "unsupported_claims": [],
       "contradictions": [],
-      "reason": "The root cause and all steps in the causal chain are fully backed by the cited evidence records."
+      "reason": "All claims in the causal chain and the root cause are completely and correctly supported by the cited evidence records."
     },
     {
       "type": "recommend",
-      "time": "2026-12-29T03:03:21.927162+00:00",
+      "time": "2026-12-29T08:12:35.948547+00:00",
       "model": "openai/gpt-oss-120b",
       "provider": "groq",
-      "tokens": 2774,
+      "tokens": 2746,
       "action_count": 1,
       "has_change_record": true
     }
@@ -144,38 +148,38 @@
   "usage": {
     "total_calls": 3,
     "max_calls": 10,
-    "prompt_tokens": 6478,
-    "completion_tokens": 2553,
-    "total_tokens": 9031,
+    "prompt_tokens": 6276,
+    "completion_tokens": 2546,
+    "total_tokens": 8822,
     "calls": [
       {
         "call_index": 1,
-        "time": "2026-12-29T03:03:15.443231+00:00",
+        "time": "2026-12-29T08:12:29.014080+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
         "prompt_tokens": 2947,
-        "completion_tokens": 1540,
-        "total_tokens": 4487,
+        "completion_tokens": 1461,
+        "total_tokens": 4408,
         "status": "ok"
       },
       {
         "call_index": 2,
-        "time": "2026-12-29T03:03:20.375650+00:00",
+        "time": "2026-12-29T08:12:33.835113+00:00",
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
-        "prompt_tokens": 1520,
-        "completion_tokens": 250,
-        "total_tokens": 1770,
+        "prompt_tokens": 1406,
+        "completion_tokens": 262,
+        "total_tokens": 1668,
         "status": "ok"
       },
       {
         "call_index": 3,
-        "time": "2026-12-29T03:03:21.909389+00:00",
+        "time": "2026-12-29T08:12:35.945317+00:00",
         "provider": "groq",
         "model": "openai/gpt-oss-120b",
-        "prompt_tokens": 2011,
-        "completion_tokens": 763,
-        "total_tokens": 2774,
+        "prompt_tokens": 1923,
+        "completion_tokens": 823,
+        "total_tokens": 2746,
         "status": "ok"
       }
     ]
