@@ -176,6 +176,15 @@ def show_decision(out_dir: Path, seen_hash: str, incident_dir: Path) -> None:
                     f"Recorded by {last.get('reviewer')} at {last.get('time')}: "
                     f"{last.get('choice')} ({last.get('comment', '')})"
                 )
+        if current_status == "returned":
+            reports = list((ROOT / "outputs" / incident_dir.name).glob("v*/report.json"))
+            if reports and st.button("Show the new result", key=f"latest_{out_dir}"):
+                latest = max(reports, key=lambda p: p.stat().st_mtime)
+                st.session_state["last_result"] = Result.model_validate_json(
+                    latest.read_text(encoding="utf-8")
+                )
+                st.session_state["last_out_dir"] = str(latest.parent)
+                st.rerun()
         return
 
     reviewer = st.text_input("Reviewer name", key=f"reviewer_{out_dir}")
